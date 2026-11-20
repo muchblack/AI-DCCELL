@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jewelry Sheet"
+  short_description: "Jewelry design and manufacturing sheets via image generation"
+  default_prompt: "Use $jewelry-sheet to design a jewelry piece and output a design sheet."
