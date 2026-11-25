@@ -44,9 +44,11 @@ Keep the template text otherwise unchanged.
 
 - One generation call per request. No retries unless the user asks.
 - techsheet / gem modes: pass the uploaded image as the reference image.
-- Copy the result from `~/.codex/generated_images/...` to the current working
-  directory as `jewelry-<mode>-<YYYYMMDD-HHMM>.png`. Also save the exact
-  submitted prompt next to it as the same name with `.prompt.md`.
+- Output dir: `<folder of the uploaded image>/output/` (techsheet / gem), or
+  `<cwd>/output/` (element). Create it with `mkdir -p` if missing.
+- Copy the result from `~/.codex/generated_images/...` into the output dir
+  as `jewelry-<mode>-<YYYYMMDD-HHMM>.png`. Also save the exact submitted
+  prompt next to it as the same name with `.prompt.md`.
 
 ## 4. Self-check the image
 
