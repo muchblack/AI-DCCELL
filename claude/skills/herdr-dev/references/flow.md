@@ -318,7 +318,13 @@ State: `{ "step": "requirement_confirmed", "worker_agent": "codex", "worker": "w
      approve-loop.sh refuses (metacharacters), so every run woke main for a
      manual approval (2026-10-26, VIN-174: ~6 wake-ups; the tuning round
      without tee needed none).
-   - Commit on branch `herdr/dev-<slug>`.
+   - Commit on branch `herdr/dev-<slug>`. **Mandatory line in every dev,
+     fix and tuning brief:** "For `git commit`, use a plain one-line
+     `-m \"<message>\"` — no `$(cat <<'EOF' …)` or other command
+     substitution in the message." Observed 2026-11-30 (ll19): codex wrote
+     `git commit -m "$(cat <<'EOF' …)"`, approve-loop.sh refused it (`$(`),
+     and main was woken for a manual approval; the tuning brief with this
+     line had none.
    - Write the final report to `.herdr-dev/tasks/<slug>/report.md` (per-task
      path — concurrent or successive tasks never overwrite each other) with
      these fields: `dispatch_id` (first line, verbatim from the brief),
