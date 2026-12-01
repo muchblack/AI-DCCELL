@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 This skill takes the current conversation context and codebase understanding and produces a spec (you may know this document as a PRD). Do NOT interview the user — just synthesize what you already know.
 
-The issue tracker is **Linear**.
+The issue tracker is **lite-linear** (MCP server `lite-linear`). Follow `~/.claude/skills/scripts/lite-linear.md` for every tracker call.
 
 ## Process
 
@@ -16,11 +16,12 @@ The issue tracker is **Linear**.
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it directly as a Linear issue:
-   - **Find the team/project**: match the repo's directory name (or git remote name) against Linear project names via `list_projects`. Exactly one match → use that project and its team. None or several matches → ask the user which Linear team/project to file under; don't guess.
-   - **Ensure the triage label exists**: check `list_issue_labels` (scoped to that team) for `ready-for-agent`; create it with `create_issue_label` if missing.
-   - **Create the issue** with `save_issue`: `title` = spec title, `team` and `project` = as found above, `description` = the full spec below (as Markdown), `labels` = `["ready-for-agent"]`. No further triage needed.
-   - Report the created issue's identifier and URL back to the user.
+3. Write the spec using the template below, then publish it directly as a lite-linear issue (rules: `~/.claude/skills/scripts/lite-linear.md`):
+   - **Pick the workspace first**: `bash ~/.claude/skills/scripts/linear-ws.sh [<project>]` → `workspace_key` for every call below (lite-linear.md §1). Pass `<project>` explicitly when the spec is for a repo that doesn't exist yet.
+   - **Find the project**: `list_projects` and match the repo name against project names (lite-linear.md §2). Exactly one match → use its `key`. None or several → ask the user; don't guess.
+   - **Get the triage label**: `list_labels` → id of `ready-for-agent` (lite-linear.md §3). Missing → stop and ask the user to create it.
+   - **Create the issue** with `save_issue`: `workspace_key`, `project_key` = as found above, `title` = spec title, `description` = the full spec below (as Markdown), `label_ids` = `[<ready-for-agent id>]`, `request_id` = a fresh unique string (reuse it only to retry an uncertain create). No further triage needed.
+   - Report the created issue's identifier and web link back to the user (lite-linear.md §6).
 
 <spec-template>
 

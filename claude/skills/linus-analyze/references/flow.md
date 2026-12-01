@@ -161,7 +161,7 @@ If not worth doing:
 | Verdict                          | Next                                                          |
 | -------------------------------- | ------------------------------------------------------------- |
 | ✅ Worth doing + spec still loose | `/grill-with-docs` → `/to-spec`                               |
-| ✅ Worth doing + ready to build   | `/herdr-dev <linear-id \| doc-path>`                          |
+| ✅ Worth doing + ready to build   | `/herdr-dev <issue-id \| doc-path>`                          |
 | ✅ Worth doing + simple change    | Implement directly and self-review with `/linus-review`      |
 | ❌ Not worth doing                | Report the reasoning and what the real problem is             |
 

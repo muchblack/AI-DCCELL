@@ -171,7 +171,8 @@ findings:
    `humanize/` summary (with how many changes and reverts), the KPI and how to measure it, and
    "not done by this flow: publishing / scheduling / ad setup".
 2. Report to the user in 繁體中文 with the path. Optionally log via `/worklog`.
-3. Linear-sourced brief → post a status comment summarizing the delivery
+3. lite-linear-sourced brief → `save_comment` (with `state.linear_workspace`;
+   not idempotent, see `scripts/lite-linear.md`) summarizing the delivery
    (deliverables, rounds). Don't change issue state; the campaign isn't
    "done" until it's published, which is the user's call.
 4. `state.json` → `phase: delivered`.

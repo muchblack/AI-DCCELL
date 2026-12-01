@@ -1,7 +1,7 @@
 ---
 name: herdr-mkt
 description: "AI marketing team (DRAFT): research → strategy → copy + visual → review across herdr panes. Produces content only, never publishes. Brand modes init/quick/weekly run one long-term brand from the cwd. Triggers on: herdr mkt, 行銷團隊, AI 行銷, 跑行銷, 行銷活動, 做檔活動, campaign, marketing team, 行銷企劃, 產文案, 社群貼文企劃, 發 Threads, 寫一篇 Threads, IG 貼文, 靈感轉貼文, 圖配文, 每週排程, 本週選題."
-argument-hint: "<brief|linear-id> [--lite] | --resume | init | quick \"<idea>\" [--image=<path>] | weekly"
+argument-hint: "<brief|issue-id> [--lite] | --resume | init | quick \"<idea>\" [--image=<path>] | weekly"
 metadata:
   short-description: "Herdr marketing team: brief → research → strategy → copy/visual → review loop"
   status: draft
@@ -28,7 +28,7 @@ brief.md
 ## Usage
 
 ```
-/herdr-mkt <brief-path | linear-issue-id> [--lite] [--researcher=<pane>] [--copywriter=<pane>] [--visual=<pane>] [--reviewer=<pane>]
+/herdr-mkt <brief-path | issue-id> [--lite] [--researcher=<pane>] [--copywriter=<pane>] [--visual=<pane>] [--reviewer=<pane>]
 /herdr-mkt --resume
 
 # brand modes: cwd is the brand workspace
@@ -56,7 +56,11 @@ draft format). Channel rules: `references/channels/<channel>.md`.
 Brand modes skip this gate: quick has no brief, and weekly generates its own
 from `brand-voice.md` (`modes.md`).
 
-1. Brief path / Linear id given → read it, check against
+1. Brief path / issue id given → read it (issue id: lite-linear, rules in
+   `~/.claude/skills/scripts/lite-linear.md`; resolve the workspace first,
+   same as herdr-dev Step 0 → `~/.claude/skills/scripts/linear-ws.sh`,
+   record `linear_workspace` in state and use it for the Phase 6 comment
+   too), check against
    `references/brief-template.md`. Required fields: product, goal (one
    measurable outcome), audience, channels, deliverables list, brand voice,
    forbidden claims / legal constraints, deadline.

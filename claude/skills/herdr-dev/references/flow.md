@@ -7,7 +7,7 @@ output is **Traditional Chinese** in Grand Council minister tone.
 
 `$ARGUMENTS` is one of:
 
-- A **Linear issue id/identifier** (e.g. `TWC-42`) — primary case; `get_issue`
+- A **lite-linear issue identifier** (e.g. `TWCAMP-4`) — primary case; `get_issue`
   fetches the spec `/to-spec` published.
 - A **requirement document path** (e.g. `docs/spec.md`) — pre-existing local specs.
 - An **inline requirement description** — freeform text (still gated by Step 0).
@@ -25,7 +25,7 @@ State: `.herdr-dev/state.json`. Working files live under `.herdr-dev/`
 
 ## Step 0: Requirement Gate
 
-See SKILL.md. Linear id → `get_issue`, proceed. Doc path → verify, proceed.
+See SKILL.md. issue id → `get_issue`, proceed. Doc path → verify, proceed.
 Neither → AskUserQuestion; if none exists, PAUSE, point to `/grill-with-docs`
 (+ `/to-spec`), END TURN.
 
@@ -60,7 +60,7 @@ Neither → AskUserQuestion; if none exists, PAUSE, point to `/grill-with-docs`
 
 main (self) does this directly; no worker involved yet.
 
-1. **Read the requirement** fully (Linear issue via `get_issue`, or the local
+1. **Read the requirement** fully (lite-linear issue via `get_issue`, or the local
    doc). Large/multi-phase → scope to what the Emperor asked; if unstated,
    infer the smallest coherent unit and state the assumption.
 2. **Analyze the project**: tech stack, existing patterns, key files.
@@ -124,11 +124,16 @@ main (self) does this directly; no worker involved yet.
      in state (`jev_preflight`).
    - `mkdir -p .herdr-dev/tasks/<slug>`; save the Requirement Brief to `.herdr-dev/tasks/<slug>/requirement.md`
      and record `brief_sha256` (`sha256sum`) in state.
+   - lite-linear source only: write the issue's identifier, title, description
+     and comments verbatim (from `get_issue`) to
+     `.herdr-dev/tasks/<slug>/source-issue.md`. The codex/agy panes have no
+     lite-linear access, so this snapshot is the source every reviewer
+     reads — verbatim, never a summary.
    - Write `.herdr-dev/tasks/<slug>/brief-review.md` (English): new
      `dispatch_id` on line 1 (Phase 2 step 1 rule), the same no-herdr /
      no-delegation line as every brief, **read-only — edit nothing but the
-     verdict file**, the source (Linear issue id or doc path — the reviewer
-     pulls it itself), the project root to read, and `requirement.md`.
+     verdict file**, the source (`source-issue.md` or doc path — the reviewer
+     reads it itself), the project root to read, and `requirement.md`.
      Ask it to check, against the source and the code:
      - every source requirement is in scope or explicitly out of scope —
        nothing silently dropped or added;
@@ -535,9 +540,9 @@ re-runs), unless the change is ≲ 30 lines; main still decides the merge.
    open with the same no-herdr / no-delegation line as the dev brief (Phase 2
    step 1); then the
    Requirement Brief + acceptance criteria + main @ merge commit + the
-   requirement's **Linear issue id** (or doc path, for pre-existing local
-   specs) so the reviewer pulls the source itself instead of relying on a
-   copied summary + the worker's TDD evidence + the **change manifest**
+   requirement's **lite-linear issue id plus the `source-issue.md` snapshot
+   path** (or doc path, for pre-existing local specs) so the reviewer reads
+   the source itself instead of relying on a copied summary + the worker's TDD evidence + the **change manifest**
    (`git diff --stat <base_sha>..<merge-commit>`, which the reviewer must
    open file by file, including added files) + **main's own
    `/linus-review` taste score and improvement notes from step 3** (so the
@@ -729,7 +734,7 @@ Otherwise it is stale or malformed — re-wait or correct, never act on it.
 
 - **PASS on all axes, no 🟡 tuning suggestions** → Phase 5.
 - **PASS with 🟡 tuning suggestions** (and `tuning_round` not yet done) →
-  **Phase 4.5**. Do not report to Linear or move the issue to Done first.
+  **Phase 4.5**. Do not report to lite-linear or move the issue to Done first.
 - **BLOCKED** → the reviewer could not get the evidence it needs. Fix the
   stated cause (environment wrapper, worktree/commit, permission) or ask
   the Emperor if it is outside main's reach, then re-dispatch the same review
@@ -769,7 +774,7 @@ per task (`tuning_round: 1` in state).
    changed retroactively (e.g. "slice 3 batched tests") — carry it into the
    next ticket's brief instead, or (c) is `needs_validation` blocked on a
    fact outside the repo. Every skip gets a one-line reason, reported to
-   the Emperor in Phase 5 and in the Linear comment. A suggestion that would
+   the Emperor in Phase 5 and in the lite-linear comment. A suggestion that would
    change *what gets built* (scope/behavior the spec doesn't cover) →
    AskUserQuestion before adopting it.
 2. **Tuning brief** → `.herdr-dev/tasks/<slug>/brief.md` (same opening
@@ -792,7 +797,7 @@ per task (`tuning_round: 1` in state).
    any axis. Same environment constraints and verdict format.
 6. Verdict:
    - **PASS** → Phase 5. Any *new* 🟡 raised here are recorded as debt in
-     the Phase 5 report and the Linear comment — no second tuning round.
+     the Phase 5 report and the lite-linear comment — no second tuning round.
    - **FIX** (the tuning broke something) → normal Phase 4 FIX handling;
      **this one counts** toward the 2-round cap.
 
@@ -809,25 +814,29 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
 2. Merges already happened per round. Extra commit/push only when asked.
    Commit messages in Traditional Chinese with the current model's standard
    `Co-Authored-By:` trailer.
-3. **If the requirement was a Linear issue id** (Step 0 case 1) **and the
+3. **If the requirement was a lite-linear issue id** (Step 0 case 1) **and the
    final verdict is PASS**: report back on that issue before declaring
    done. A doc-path or inline-description requirement has no issue to
    report to — skip this step silently, don't invent one.
-   - `save_comment` (param is `issueId`, not `issue` — mismatched param
-     name fails validation) with a Traditional Chinese status comment:
+   Every call below goes to the `lite-linear` server with
+   `workspace_key: state.linear_workspace` (SKILL.md Step 0; rules in
+   `~/.claude/skills/scripts/lite-linear.md`).
+   - `save_comment(workspace_key, issue_id, body)` — not idempotent: on an
+     uncertain result, check `get_issue` comments before resending — with a
+     Traditional Chinese status comment:
      processing outcome (PASS), the final merge commit sha(s) — one per
      fix round if more than one — worker commit sha(s), branch name, round
      count, and test result summary. If Phase 4.5 ran: the tuning merge
      sha, which 🟡 were adopted, which were skipped (with reasons), and any
      new 🟡 from the confirmation review recorded as debt.
-   - `save_issue` with `id: "<issue-id>"` and `state` moved to the team's
-     "Done" state (or equivalent completed-type state — check
-     `list_issue_statuses` for the team if unsure of the exact name).
+   - `get_issue` for the current `version`, then `save_issue` with
+     `id: "<issue-id>"`, that `version` and `status: "done"`.
+     `VERSION_CONFLICT` → re-read and retry once.
    - A flow that never reached PASS (escalated to the Emperor after the
      2-round fix cap) has nothing to report here — that's a Phase 4
      escalation, not a Phase 5 completion.
 4. **If `git_repo`**: remove the pane worktrees **as soon as development is
-   complete and the Linear issue is Done** (Emperor's standing order,
+   complete and the lite-linear issue is Done** (Emperor's standing order,
    2026-09-24 — no need to ask again). Trigger = step 3's `save_issue`
    → Done succeeded (doc-path/inline requirement with no issue: trigger =
    final PASS). Run `git status --short` in each first; if a worktree has
@@ -845,7 +854,7 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
    the history, the branch is not kept). `-d` refuses an unmerged branch:
    if it does, stop and report — never `-D`. The branch is local-only; if
    it was ever pushed, report that instead of deleting the remote one. If
-   the Linear issue is left In Review (e.g. waiting for push approval),
+   the issue is left `in_progress` (e.g. waiting for push approval),
    worktrees and branch stay until it reaches Done. An escalation to the
    Emperor (Phase 4 round cap) is not a Phase 5 completion — leave its
    worktrees and branch in place until the Emperor decides the outcome.
@@ -899,12 +908,13 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
      from exactly that.
    Nothing recurring → write nothing; never pad. Tell the user in one line
    what was added where. Then move the notepad to `.herdr/history/<slug>.md`.
-7. **Recommend the next ticket** (only when step 3 moved a Linear issue to
-   Done; Emperor's standing order, 2026-10-28). Using `state.linear_server`:
-   `list_issues` for the same project, open states only (not
-   completed/canceled), and fetch relations (`get_issue
-   includeRelations`) only for the candidates you need to rank, never one
-   call per issue in a large project. Present to the Emperor (繁中), short:
+7. **Recommend the next ticket** (only when step 3 moved a lite-linear issue to
+   Done; Emperor's standing order, 2026-10-28). Using `lite-linear` with
+   `state.linear_workspace`: `list_issues` for the same `project_key`, open
+   statuses only (`backlog`, `todo`, `in_progress` — one call per status,
+   following `next_cursor`), and `get_issue` (it carries `blocked_by`) only
+   for the candidates you need to rank, never one call per issue in a large
+   project. Present to the Emperor (繁中), short:
    - **Ready now** — every blocker Done (the ticket just closed counts as
      Done). Rank: issues it just unblocked first, then priority, then the
      parent spec's order (lowest number on ties).
@@ -918,9 +928,9 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
      `--worker`/`--reviewer`.
    Read-only: do not change any issue's state, labels or relations here.
    No open issue left in the project → say the project's tickets are all
-   done. Linear call fails → say so in one line and skip.
+   done. lite-linear call fails → say so in one line and skip.
 8. **One ticket per session.** After reporting, recommend the Emperor start
-   the next ticket in a fresh session (state, notepad and Linear carry the
+   the next ticket in a fresh session (state, notepad and lite-linear carry the
    context; `/handoff` if anything is left mid-air) rather than chaining it
    here. Every main turn re-reads the whole conversation, so a session that
    already carries one ticket's briefs, verdicts and tool output makes every

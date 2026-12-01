@@ -1,7 +1,7 @@
 ---
 name: herdr-dev
 description: "Requirement-driven development: a worker pane builds under red-green TDD, a reviewer pane reviews, and failures loop back to the worker. Triggers on: herdr dev, herdr 開發, 需求開發, 文件開發, 跑需求, 接需求, 照文件開發, spec dev, requirement-driven, 需求驅動開發, 從文件開發, 開發這份需求."
-argument-hint: "<linear-id|doc-path|description> [--worker=<agent>] [--reviewer=<agent>] | --resume"
+argument-hint: "<issue-id|doc-path|description> [--worker=<agent>] [--reviewer=<agent>] | --resume"
 metadata:
   short-description: "Herdr requirement-driven dev: main confirm → worker (default codex) → reviewer (default agy) → fix loop"
 ---
@@ -30,7 +30,7 @@ Default worker = `codex`, default reviewer = `agy`; override with
 ## Usage
 
 ```
-/herdr-dev <linear-issue-id | requirement-doc-path | inline description> [--worker=<agent>] [--reviewer=<agent>]
+/herdr-dev <issue-id | requirement-doc-path | inline description> [--worker=<agent>] [--reviewer=<agent>]
 /herdr-dev --resume
 ```
 
@@ -41,14 +41,24 @@ panes — one CLI cannot both write and review the same change.
 
 ## Step 0 — Requirement Gate (always runs first)
 
-1. Linear issue id/identifier given (e.g. `TWC-42`) → `get_issue`, verify it
-   reads, proceed.
+1. Issue identifier given (e.g. `TWCAMP-4`) → `get_issue`, verify it
+   reads, proceed. The tracker is **lite-linear** (MCP server `lite-linear`);
+   every tracker call follows `~/.claude/skills/scripts/lite-linear.md`.
+   **Resolve the workspace before `get_issue`.** Every lite-linear call
+   takes a `workspace_key`; the wrong one means building someone else's
+   requirement and closing an unrelated issue in Phase 5. Run
+   `bash ~/.claude/skills/scripts/linear-ws.sh` in the project; `unknown` →
+   ask the Emperor which workspace and append it to
+   `~/.config/linear-workspaces.tsv`. `get_issue` must return that same
+   `workspace_key`; `NOT_FOUND` → stop and ask. Record `linear_workspace`
+   in `state.json` and pass it on every tracker call in this flow,
+   including Phase 5.
 2. Doc path given → verify it exists and is readable, proceed.
 3. Neither → ask the user (AskUserQuestion, 四段式) whether one exists:
-   - **Has a Linear issue** → ask for the id, `get_issue`, proceed.
+   - **Has a lite-linear issue** → ask for the id, `get_issue`, proceed.
    - **Has a local document** → ask for the path, read it, proceed.
    - **Neither** → PAUSE. Tell the user to run `/grill-with-docs`
-     (+ `/to-spec`) to forge one, then re-enter with `/herdr-dev <linear-id>`.
+     (+ `/to-spec`) to forge one, then re-enter with `/herdr-dev <issue-id>`.
      END TURN.
 
 Never substitute an inline chat description for a missing requirement.
@@ -302,11 +312,12 @@ When the call returns, check `$CTL status <worker>`:
   before dispatch. Workers may not grant themselves an exception.
 - **Review is mandatory.** Every completed development goes through the
   reviewer before it is called done. The review brief includes the
-  requirement's Linear issue id (or doc path, for pre-existing local specs)
-  so the reviewer can pull the source itself; the reviewer verifies spec
+  requirement's lite-linear issue id with its verbatim `source-issue.md`
+  snapshot (or doc path, for pre-existing local specs) so the reviewer reads
+  the source itself; the reviewer verifies spec
   compliance and TDD evidence item by item, not just code quality.
-- **A Linear-sourced requirement gets reported back on PASS.** If Step 0
-  resolved a Linear issue id and the reviewer's final verdict is PASS, Phase 5 posts
+- **A lite-linear-sourced requirement gets reported back on PASS.** If Step 0
+  resolved a lite-linear issue id and the reviewer's final verdict is PASS, Phase 5 posts
   a status comment on that issue (outcome, merge/worker commit shas, branch,
   round count) and moves it to Done, then lists the project's open tickets
   and recommends the next one (read-only) — see Phase 5. Doc-path/inline
@@ -421,7 +432,7 @@ When the call returns, check `$CTL status <worker>`:
   if the mount doesn't cover it, flag it to the Emperor instead of guessing
   a fix (e.g. widening the compose mount) on their behalf.
 - **Clean up worktrees and the dev branch automatically once development is
-  complete and the Linear issue is Done** (Phase 5; standing order from the
+  complete and the lite-linear issue is Done** (Phase 5; standing order from the
   Emperor — do not ask).
   `git worktree remove` the worker/reviewer paths, delete flow-created
   scratch dirs under `.herdr-dev/`, then `git branch -d herdr/dev-<slug>` —
@@ -451,7 +462,7 @@ When the call returns, check `$CTL status <worker>`:
   verdict that still lists 🟡 tuning suggestions (taste, robustness,
   ergonomics) is not done yet: main triages them, routes the adopted ones
   back to the worker as **one tuning round**, then sends a scoped
-  confirmation review — before Phase 5 reports to Linear. The tuning round
+  confirmation review — before Phase 5 reports to lite-linear. The tuning round
   is **not** one of the 2 fix rounds. Exactly one tuning round per task:
   new 🟡 raised by the confirmation review are recorded as debt in the
   Phase 5 report, not another round. See `references/flow.md` Phase 4.5.

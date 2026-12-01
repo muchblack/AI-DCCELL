@@ -135,6 +135,7 @@ scripts/update-vendor.sh security-audit
 | Skill | 上游 | 本地修改 | 日期 |
 |---|---|---|---|
 | `grill-with-docs` | mattpocock/skills | `SKILL.md` 第一行之後全部：① 程式碼／文件事實標 `EXTRACTED: <path:line>` 或 `INFERRED: <why>`，只有 EXTRACTED 能寫進 CONTEXT.md／ADR（與 herdr-dev verdict 的 CRITICAL 須 EXTRACTED 成對）② 開場 recon＋假設清單，只問清單沒解決的 ③ 收尾交接摘要給 `/to-spec` | 2026-10-12 |
+| `to-spec`、`to-tickets` | mattpocock/skills | tracker 改成 lite-linear：開頭一行指向 `scripts/lite-linear.md`；發布步驟改成 `linear-ws.sh` 取 `workspace_key` → `list_projects`／`list_labels` → `save_issue(label_ids, request_id)`；to-tickets 的 blocking 改用 `manage_relation`、parent 改成 `relates` 關係；共用 `scripts/linear-ws.sh` 決定 workspace | 2026-12-01 |
 | `to-tickets` | mattpocock/skills | `SKILL.md`：每張票給嚴重度（Critical/High/Medium/Low，來源已有分級就沿用並依序對應），直接寫進 Linear `priority`（1 Urgent／2 High／3 Medium／4 Low），不另建或套用嚴重度 label；label 只留 `ready-for-agent` | 2026-10-23 |
 | `speak-human-tw` | Raymond Hou | 新增 `scripts/sanitize.py`（清零寬／格式字元、孤立 ZWJ／tag 字元、怪空白、`utm_source=chatgpt.com` 類參數；保留組合 emoji 與全形標點）；`SKILL.md` 加「步驟 0 機械前置掃描」、第一輪清單範圍改為步驟 0–5、版本 1.5.0。點子取自 instagram-agent-skill 的 `humanize.py`，但改掉它拆 emoji、改中文標點的毛病 | 2026-11-16 |
 
