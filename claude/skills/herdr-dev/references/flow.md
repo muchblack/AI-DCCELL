@@ -63,7 +63,28 @@ main (self) does this directly; no worker involved yet.
 1. **Read the requirement** fully (lite-linear issue via `get_issue`, or the local
    doc). Large/multi-phase → scope to what the Emperor asked; if unstated,
    infer the smallest coherent unit and state the assumption.
-2. **Analyze the project**: tech stack, existing patterns, key files.
+2. **Sync with the remote, then analyze the project.** The brief must be
+   written against the code that is actually upstream — a stale local main
+   produces a brief that re-implements or contradicts work already pushed
+   from another machine (royal-revels 2026-12-02: local main 9 commits
+   behind; re-implemented pushed features and deployed a regression).
+   If `git_repo` and `git remote` is non-empty:
+   ```bash
+   git fetch --prune
+   UP=$(git rev-parse --abbrev-ref main@{upstream} 2>/dev/null)  # empty → no upstream, skip
+   git rev-list --left-right --count main..."$UP"                # "<ahead> <behind>"
+   ```
+   - behind 0 → in sync, continue.
+   - behind > 0, ahead 0 → fast-forward: `git merge --ff-only "$UP"` when
+     main is checked out with a clean tree, else `git fetch . "$UP":main`.
+     Note the pulled commits in the brief's context if they touch the task.
+   - ahead > 0 and behind > 0 (diverged), a dirty tree blocking the
+     fast-forward, or `git fetch` failing (network/auth) → stop, show the
+     user the counts or the raw error, END TURN. Do not write the brief on
+     an unsynced base.
+   No remote or no upstream → skip silently. Phase 2 pins `BASE_SHA` from
+   this synced main.
+   Then **analyze the project**: tech stack, existing patterns, key files.
 3. **Task touches the DB** → run `/db` to confirm schema, fold into brief.
 4. **Produce a Requirement Brief** (the contract handed to the worker):
    - **Goal** — one or two sentences.

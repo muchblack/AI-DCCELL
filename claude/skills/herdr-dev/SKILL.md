@@ -13,6 +13,7 @@ reviewed, working code, dispatched over the Herdr CLI.
 
 ```
 input (doc / text)
+  → [main] sync with remote (fetch + ff main; diverged → stop)
   → [main] confirm requirement    ──(question?)──▶ ask the user directly
   → [reviewer pane] review the brief (APPROVED/REVISE, max 2 rounds; main arbitrates)
   → [worker pane] TDD develop       (RED → minimal GREEN, one slice at a time)
