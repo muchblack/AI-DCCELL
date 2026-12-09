@@ -114,6 +114,14 @@ one quoting slip turns `=>` into a shell `>` redirect and leaves stray empty fil
     App\Models\Members::where('id', 1)->update(['email' => null]);
     PHP
 
+## Herdr Dispatch
+
+To delegate work to another agent (`agy`, `gemini`, `opencode`, `claude`, or another `codex`):
+
+- Use `CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`: run `$CTL list` (`<id>\t<agent>\t<status>\t<cwd>`), pick a pane whose `cwd` is this project, write the brief to `<project>/.herdr/<task>/`, send with `$CTL prompt <id> "Read <brief> ..."` (never waits), wait once with `~/.claude/skills/herdr-dev/scripts/wait-result.sh <id> <result-file> <dispatch_id>`, and inspect with `$CTL read <id> <lines>`.
+- If `$CTL backend` exits 3, the sandbox blocks the herdr socket, or no matching pane exists: report to the user and stop. NEVER run `codex exec`, `agy --print`, `gemini -p`, `opencode run`, or `claude -p` as a substitute, and never silently do it solo.
+- When you were yourself dispatched by a herdr brief (first line `dispatch_id:`), do not re-dispatch; just do the task.
+
 ## Shared Pitfall Log
 
 `~/.claude/herdr-lessons/lessons.md` holds de-identified tool/framework pitfalls shared by every

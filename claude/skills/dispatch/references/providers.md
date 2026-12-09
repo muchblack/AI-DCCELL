@@ -1,8 +1,14 @@
 # Provider Capability Matrix
 
 Providers are agents running in herdr panes. Availability is decided at run
-time from `herdr agent list`; a provider with no live pane for this project is
+time from `$CTL list` (`CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`);
+a provider with no live pane for this project is
 unavailable. Claude (this session) is always available.
+
+Find panes with `$CTL list`, send with `$CTL prompt`, read with `$CTL read`,
+and wait with `wait-result.sh`. If `$CTL backend` exits 3 or no matching pane
+exists, report to the user and stop. Never fall back to headless `codex exec` /
+`agy --print` / `gemini -p` / `opencode run`, or silently do the work solo.
 
 ## Herdr Providers
 

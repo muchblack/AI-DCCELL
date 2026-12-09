@@ -17,3 +17,9 @@ Examples:
 - `/dispatch Review the auth module, brainstorm UX improvements, and benchmark performance`
 
 For full instructions, see `references/flow.md`
+
+Use `CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`: find panes with
+`$CTL list`, send with `$CTL prompt`, read with `$CTL read`, and wait with
+`wait-result.sh`. If `$CTL backend` exits 3 or no matching pane exists,
+report to the user and stop. Never fall back to headless `codex exec` /
+`agy --print` / `gemini -p` / `opencode run`, or silently do the work solo.

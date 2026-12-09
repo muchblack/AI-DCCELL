@@ -48,7 +48,7 @@ opencode 接本機 llama.cpp server（`localhost:8090`，launchd `com.llama.serv
 
 ## herdr 整合
 
-- 被 herdr 派工時，先 `herdr agent list` 看已開的 pane，用 `herdr agent prompt <pane> "..." --wait` 派給既有的 codex／agy，不要另開 `codex exec`、`agy --print` 這種一次性 process。
+- 需要派工給其他 agent（`codex`／`agy`／`gemini`／`claude` 等）時，使用 `CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`：先執行 `$CTL list`（每行 `<id>\t<agent>\t<status>\t<cwd>`）挑選同專案 cwd 的 pane，將任務書寫進 `<project>/.herdr/<task>/`，以 `$CTL prompt <id> "Read <brief> ..."`（不等待）送出，背景執行 `~/.claude/skills/herdr-dev/scripts/wait-result.sh <id> <result-file> <dispatch_id>` 等待一次，需要看畫面時用 `$CTL read <id> <lines>`。若 `$CTL backend` exit 3、沙盒阻擋 herdr socket 或無相符 pane，向陛下回報並停止；嚴禁改用 `codex exec`、`agy --print`、`gemini -p`、`opencode run`、`claude -p` 等一次性無頭程序，也不要自行單幹。若自身是被 herdr brief 派工（首行 `dispatch_id:`），不再轉派，直接完成任務。
 - 重要技術決策（A 而非 B 及原因）、踩坑與解法、陛下交代的偏好，用 Edit 追記到專案 `.herdr/notepad.md`（不存在就建目錄），格式 `## [HH:MM] 標題` 加 1–3 行。日常操作、可從程式碼推導的資訊不記。
 - opencode 端的 session 狀態由 `~/.config/opencode/plugins/herdr-agent-state.js` 回報，不要手改那個檔。
 

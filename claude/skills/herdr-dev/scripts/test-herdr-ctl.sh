@@ -29,7 +29,8 @@ cat > "$TMP/bin/hc" <<'EOF'
 echo "hc $*" >> "$T/calls"
 s=$(cat "$T/state" 2>/dev/null || echo idle)
 case "$1" in
-  ls) echo '{"terminals":[{"address":"t4","agent":"codex","status":"idle","cwd":"/p"},{"address":"t5","agent":"antigravity","status":"working","cwd":"/q"},{"address":"t6","agent":null,"status":null,"cwd":"/r"}]}' ;;
+  ls) [ -f "$T/hc_down" ] && exit 1
+    echo '{"terminals":[{"address":"t4","agent":"codex","status":"idle","cwd":"/p"},{"address":"t5","agent":"antigravity","status":"working","cwd":"/q"},{"address":"t6","agent":null,"status":null,"cwd":"/r"}]}' ;;
   get) echo "{\"address\":\"$2\",\"status\":{\"app\":\"codex\",\"state\":\"$s\"},\"state\":\"live\"}" ;;
   read) printf 'h1\nh2\nscreen1\nscreen2\n\n\n\n\nfooter\n\n\n[hc] incomplete: older output may be missing\n' ;;
   wait) if [ "$s" = working ]; then echo '{"reason":"timeout","status":"working"}'; else echo '{"reason":"status","status":"idle"}'; fi ;;
@@ -46,7 +47,7 @@ ctl() { T="$TMP" PATH="$TMP/bin:$PATH" bash "$CTL" "$@"; }
 eq() { # <name> <want> <got>
   if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1"; echo "  want: $(printf '%q' "$2")"; echo "  got:  $(printf '%q' "$3")"; fail=1; fi; }
 called() { grep -qxF -- "$2" "$TMP/calls" && echo "ok   $1" || { echo "FAIL $1: no call [$2]"; sed 's/^/  /' "$TMP/calls"; fail=1; }; }
-reset() { : > "$TMP/calls"; echo "${1:-idle}" > "$TMP/state"; rm -f "$TMP/tui_down" "$TMP/pane_busy"; }
+reset() { : > "$TMP/calls"; echo "${1:-idle}" > "$TMP/state"; rm -f "$TMP/tui_down" "$TMP/hc_down" "$TMP/pane_busy"; }
 
 # ---- 後端判斷
 reset
@@ -55,6 +56,8 @@ eq "detect: HERDR_BACKEND=tui"   tui "$(HERDR_BACKEND=tui HC_TERMINAL_ID=t3 ctl 
 eq "detect: HC_TERMINAL_ID → hc" hc  "$(HERDR_BACKEND= HC_TERMINAL_ID=t3 ctl backend)"
 eq "detect: herdr works → tui"   tui "$(HERDR_BACKEND= HC_TERMINAL_ID= ctl backend)"
 touch "$TMP/tui_down"
+eq "detect: no HC_TERMINAL_ID, tui down, hc up → hc" hc "$(HERDR_BACKEND= HC_TERMINAL_ID= ctl backend)"
+touch "$TMP/hc_down"
 HERDR_BACKEND= HC_TERMINAL_ID= ctl backend >/dev/null 2>&1; eq "detect: none → exit 3" 3 "$?"
 HERDR_BACKEND=bogus ctl backend >/dev/null 2>&1; eq "detect: bad override → exit 3" 3 "$?"
 

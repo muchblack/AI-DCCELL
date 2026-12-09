@@ -18,7 +18,7 @@
 2. `slug` = kebab-case from brief title + `YYYYMMDD`.
 3. `mkdir -p .herdr-mkt/campaigns/<slug>/{tasks,copy,assets}`; copy brief to
    `brief.md` (frozen; brief changes later → new round of strategy approval).
-4. `herdr agent list` → bind panes per role (flags first, then defaults).
+4. `CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`; `$CTL list` (prints `<id>\t<agent>\t<status>\t<cwd>`) → bind panes per role (flags first, then defaults). If `$CTL backend` exits 3 or no matching pane exists, report to the user and stop — NEVER fall back to headless `codex exec` / `agy --print` / `gemini -p` / `opencode run`, and never silently do the work solo.
    Enforce pane separation rules. Write `state.json`:
 
 ```json
@@ -179,6 +179,6 @@ findings:
 
 ## Resume
 
-`/herdr-mkt --resume` → read `state.json`, re-run `herdr agent list`; if a
+`/herdr-mkt --resume` → read `state.json`, re-run `$CTL list`; if a
 bound pane is gone, ask the user to restart it (same role, same campaign),
 then continue from `phase`.

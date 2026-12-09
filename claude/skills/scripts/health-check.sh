@@ -10,6 +10,7 @@
 set -euo pipefail
 
 TIMEOUT_SEC=2
+CTL="$(cd "$(dirname "$0")/../herdr-dev/scripts" && pwd)/herdr-ctl.sh"
 
 TMPDIR_HC="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR_HC"' EXIT
@@ -50,20 +51,19 @@ _run_with_timeout() {
 check_herdr_agent() {
   local name=$1 start end out count latency
   start=$(ts_ms)
-  out=$(_run_with_timeout "$TIMEOUT_SEC" herdr agent list 2>/dev/null) || out=""
+  out=$(_run_with_timeout "$TIMEOUT_SEC" "$CTL" list 2>/dev/null) || out=""
   end=$(ts_ms)
   latency=$(( end - start ))
 
   if [ -z "$out" ]; then
-    printf '{"status":"down","models":[],"latency_ms":%d,"error":"herdr agent list failed"}' "$latency"
+    printf '{"status":"down","models":[],"latency_ms":%d,"error":"herdr adapter list failed"}' "$latency"
     return
   fi
 
   count=$(python3 -c "
-import json,sys
+import sys
 try:
-  d=json.loads(sys.stdin.read())
-  print(sum(1 for a in d['result']['agents'] if a.get('agent')==sys.argv[1]))
+  print(sum(1 for line in sys.stdin if line.rstrip('\n').split('\t')[1:2]==[sys.argv[1]]))
 except Exception:
   print(0)
 " "$name" <<< "$out" 2>/dev/null) || count=0

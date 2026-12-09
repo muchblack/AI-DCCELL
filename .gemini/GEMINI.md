@@ -56,7 +56,7 @@
   2. **Simplify**：以直白清晰語言解釋問題本質（假設駕駛員短暫離開螢幕後返回）。
   3. **Recommend**：`建議選 [X]，因為 [數據/戰略原因]`。
   4. **Options**：明確選項 A) B) C)，每項附一句說明，一次僅詢問單一決策。
-- **Herdr 派工調度原則**：確認處於 herdr 模式工作時，先執行 `herdr agent list` 檢查現有 panes，並直接派工至專案中已運行的 pane（`herdr agent prompt <pane> "..." --wait`、`herdr agent read <pane>`）。嚴禁在已有 herdr pane 時單獨啟動一次性無頭 CLI 行程（如 `codex exec`、`agy --print`），以維持 pane 的上下文連續性。
+- **Herdr 派工調度原則**：確認處於 herdr 模式工作時，使用 `CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`：先執行 `$CTL list`（每行 `<id>\t<agent>\t<status>\t<cwd>`）檢查現有 panes，以 `$CTL prompt <pane> "..."`（不等待）派工至專案中已運行的 pane，並在背景執行 `~/.claude/skills/herdr-dev/scripts/wait-result.sh <pane> <result-file> <dispatch_id>` 等待一次；需要查看畫面時用 `$CTL read <pane> <lines>`。若 `$CTL backend` exit 3 或無相符 pane，回報使用者並停止——嚴禁改用無頭 CLI 行程（`codex exec`、`agy --print`、`gemini -p`、`opencode run`），也不得自行單幹。
 - **預設開發流程**：當駕駛員明確要求「開發／開始實作」功能時，預設對接 `/herdr-dev` 協同流程（主控確認需求 → 派工 codex worker 進行紅綠 TDD 實作 → 派工 agy reviewer 審查 → 失敗退回修復迴圈）。若專案未掛載 herdr（無 active panes），主動提醒駕駛員啟動 panes 或確認是否直接在本端實作。若為小型修補或單次改動，直接在本端編寫並自審。跨模型拆分任務使用 `/dispatch`。
 
 ### 分析輸出格式
@@ -121,7 +121,7 @@
 | 技能 / 流程 | 觸發時機與職責 |
 | :--- | :--- |
 | `/herdr-dev` | 需求文件/Ticket 驅動之 herdr 完整流程：主控確認需求 → codex worker (紅綠 TDD) → agy reviewer → 迴圈修復驗證 |
-| `/dispatch` | 多 Provider 任務拆解分流：依據 `herdr agent list` 即時可用 pane 分派子任務 |
+| `/dispatch` | 多 Provider 任務拆解分流：依據 `$CTL list`（`~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`）即時可用 pane 分派子任務 |
 | `/linus-analyze` | 明確但複雜的需求 → 五層架構分析與決策輸出 |
 | `/linus-review` | 每日品味檢查 → 🟢 好品味 / 🟡 湊合 / 🔴 垃圾 三層判定 |
 

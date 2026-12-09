@@ -121,8 +121,12 @@ CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh
 
 Backend (`$CTL backend` prints it): `HERDR_BACKEND=hc|tui` if set →
 `hc` when `HC_TERMINAL_ID` is set (main runs inside a Herdr desktop pane)
-→ `tui` when the TUI `herdr` answers → otherwise it errors out (exit 3):
-tell the user, do not guess.
+→ `tui` when `herdr agent list` succeeds → `hc` when `hc ls` succeeds
+→ otherwise it errors out (exit 3). Find panes with `$CTL list`, send with
+`$CTL prompt`, read with `$CTL read`, and wait with `wait-result.sh`.
+If `$CTL backend` exits 3 or no matching pane exists, report to the user
+and stop. Never fall back to headless `codex exec` / `agy --print` /
+`gemini -p` / `opencode run`, or silently do the work solo.
 
 | Verb | Output / behaviour |
 |------|--------------------|

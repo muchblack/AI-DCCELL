@@ -41,6 +41,7 @@ report.md / report.html   最終報告
 
 S = `~/.claude/skills/topic-pulse/scripts/pulse.py`
 W = `~/.claude/skills/herdr-dev/scripts/wait-result.sh`
+CTL = `~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`
 
 ## 平台表
 
@@ -63,14 +64,14 @@ YouTube 跨區：官方直播／PV 留言區常是第一手反應，留言**依�
 
 ### 0. 準備（主對話）
 1. 解析參數、決定 slug 與題材類別、建 `RUN/raw/`。
-2. `herdr agent list` 找 `agent_status: idle` 的 agy pane，優先 cwd 相同者；路徑一律給絕對路徑。
-   **沒有 idle agy** → 改由主對話用 WebSearch／WebFetch 照同一 brief 執行，產出同樣的檔案。
+2. `bash CTL list`（每行 `<id>\t<agent>\t<status>\t<cwd>`）找狀態為 `idle` 的 `agy` pane，優先 cwd 相同者；路徑一律給絕對路徑。
+   **`CTL backend` exit 3 或沒有相符的 idle agy pane** → 回報使用者並停止，嚴禁改用 `codex exec`／`agy --print`／`gemini -p`／`opencode run` 等一次性無頭程序，也不要自行單幹。
 3. 每次派工給新 ID：`<slug>-a`、`<slug>-b`、`<slug>-fix1`。
 
 派工方式（與 store-lookup 相同）：
-- `herdr agent prompt <pane> "Read <RUN>/brief-x.md and execute it."`（**不加 `--wait`**）
+- `bash CTL prompt <pane> "Read <RUN>/brief-x.md and execute it."`（**不加 `--wait`**，`prompt` 本身不等待）
 - 背景等待：`bash W <pane> <RUN>/<x>.done <ID>`（`run_in_background`）。
-- `RESULT_READY` 才往下；`SETTLED_NO_RESULT`／`BLOCKED`／`TIMEOUT` → `herdr agent read <pane>` 看畫面再決定。
+- `RESULT_READY` 才往下；`SETTLED_NO_RESULT`／`BLOCKED`／`TIMEOUT` → `bash CTL read <pane> 80` 看畫面再決定。
 
 ### A. 事件查證 + 關鍵字表（agy）
 寫 `brief-a.md`（範本 A），等 `verify.done`。

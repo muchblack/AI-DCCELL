@@ -126,11 +126,16 @@ Each output file starts with a front-matter header the author must fill:
 
 ## Dispatch
 
+`CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`. Find panes with `$CTL list`
+(prints `<id>\t<agent>\t<status>\t<cwd>`). If `$CTL backend` exits 3 or no
+matching pane exists, report to the user and stop — NEVER fall back to
+headless `codex exec` / `agy --print` / `gemini -p` / `opencode run`, and
+never silently do the work solo.
+
 Use the exact pattern in `herdr-dev` → "Herdr Dispatch Pattern" (brief via
-file, `herdr agent prompt <pane> "..." --wait` in the background,
-`agent get` + `agent read` on return, approval loop, stall handling).
-Don't duplicate it here. **Verify current `herdr` flags first** by running
-bare `herdr agent`.
+file, `$CTL prompt <pane> "..."` which never waits, then `wait-result.sh`
+once in the background, `$CTL status` + `$CTL read <pane> <lines>` on return,
+approval loop, stall handling). Don't duplicate it here.
 
 Copywriter and visual have no dependency on each other → dispatch both in
 the same turn, each as its own backgrounded call.
@@ -148,7 +153,7 @@ interrupts the running task:
 f=<dir>/verdict.md
 for i in $(seq 1 150); do
   [ -s "$f" ] && { sleep 5; echo ready; break; }      # sleep: let the write finish
-  herdr agent get <pane> | grep -q '"agent_status":"blocked"' && { echo BLOCKED; break; }
+  [ "$("$CTL" status <pane>)" = blocked ] && { echo BLOCKED; break; }
   sleep 10
 done
 ```

@@ -143,7 +143,7 @@ JD 存檔後，用 TypeSafe Jev 對「JD × 履歷」打三個分數、判斷一
 
 ### 2. herdr 雙審（agy、codex 平行）
 
-`herdr agent list` 找出同一個 workspace 裡的 agy 和 codex pane，送**同一份英文 prompt**，只換掉輸出檔名：
+用 `CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`：執行 `$CTL list`（每行 `<id>\t<agent>\t<status>\t<cwd>`）找出同一個 workspace 裡的 `agy` 和 `codex` pane；若 `$CTL backend` exit 3 或缺少相符 pane，回報使用者並停止，嚴禁改用 `codex exec`／`agy --print`／`gemini -p`／`opencode run` 或自行單幹。以 `$CTL prompt <pane> "..."`（不等待）送**同一份英文 prompt**，只換掉輸出檔名：
 
 - 唯讀，只准寫 `self/reviews/review_<agent>.md`
 - 給它們：草稿、JD 檔、`resume_text.md`、`resume.md` 的路徑

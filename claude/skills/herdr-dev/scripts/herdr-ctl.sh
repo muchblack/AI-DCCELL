@@ -7,7 +7,8 @@
 #   1. HERDR_BACKEND=hc|tui        手動覆寫
 #   2. 有 HC_TERMINAL_ID            → hc（在 Herdr desktop 的 pane 裡）
 #   3. `herdr agent list` 跑得起來  → tui
-#   4. 都不行                       → 印錯誤，exit 3
+#   4. `hc ls` 跑得起來             → hc
+#   5. 都不行                       → 印錯誤，exit 3
 #
 # 用法（<id>：TUI 是 pane id，例如 w2:p2；hc 是 t4，遠端是 machine/t4）：
 #   herdr-ctl.sh backend                  印 tui 或 hc
@@ -45,7 +46,8 @@ backend() {
     esac
     if [ -n "${HC_TERMINAL_ID:-}" ]; then echo hc; return; fi
     if herdr agent list >/dev/null 2>&1; then echo tui; return; fi
-    die "找不到 herdr 後端：沒有 HC_TERMINAL_ID，herdr agent list 也跑不起來" 3
+    if hc ls >/dev/null 2>&1; then echo hc; return; fi
+    die "找不到 herdr 後端：沒有 HC_TERMINAL_ID，herdr agent list 與 hc ls 都跑不起來" 3
 }
 
 # stdin 的 JSON → 依 $1 指定的 python 表達式印出結果；解析失敗印空字串

@@ -18,9 +18,12 @@ From `$ARGUMENTS`: a work requirement in natural language (Chinese or English).
 ### Step 1: Resolve Available Providers
 
 ```bash
-herdr agent list
+CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh
+$CTL backend
+$CTL list
 ```
 
+The list has tab-separated `<id>`, `<agent>`, `<status>`, `<cwd>` columns.
 Keep the entries whose `cwd` matches this project's root, and record each
 provider's pane id. Build `available_providers`:
 
@@ -28,8 +31,11 @@ provider's pane id. Build `available_providers`:
   for this project exists
 - `claude`: always available
 
-No herdr panes at all → say so and offer to handle every subtask with Claude
-directly; do not invent a transport.
+If `$CTL backend` exits 3 or no matching pane exists, report to the user
+and stop. Never fall back to headless `codex exec` / `agy --print` /
+`gemini -p` / `opencode run`, or silently do the work solo.
+Find panes with `$CTL list`, send with `$CTL prompt`, read with `$CTL read`,
+and wait with `wait-result.sh`.
 
 ### Step 2: Analyze & Decompose
 
@@ -53,7 +59,7 @@ Rule 2: context_needed == "full" AND complexity == "complex" → claude
 Rule 3: Match task_type against the Provider Mapping table (providers.md)
          → Pick highest-priority AVAILABLE provider
 Rule 4: If primary provider unavailable → try fallback chain
-Rule 5: If all fallbacks unavailable → claude (always available)
+Rule 5: If all fallbacks unavailable → report and stop; do not silently do it solo
 ```
 
 **Parallel dispatch**: subtasks routed to different panes can run at the same
@@ -90,17 +96,20 @@ After the user confirms:
 
 **5.2 Herdr subtasks**: for each one, write a focused brief to a scratch file
 (subtask description, only the context needed, expected output format, and a
-reply file path). Default reply contract unless the subtask needs prose: first
-line = the answer or verdict; then findings as `path:line — note` bullets; then
+reply file path). Give each dispatch a unique id; the brief and reply file
+must both start with `dispatch_id: <dispatch_id>`. Default reply contract
+unless the subtask needs prose: next line = the answer or verdict;
+then findings as `path:line — note` bullets; then
 open risks. No restating the brief, no process narration; long evidence goes in
 a separate file cited by path. Then, for each pane:
 
 ```bash
-herdr agent read <pane> --source recent-unwrapped --lines 30   # stale context?
-herdr agent prompt <pane> "Read <brief-file> and respond. Write your findings to <reply-file> when done." --wait --timeout 900000
+$CTL read <pane> 30   # stale context?
+$CTL prompt <pane> "Read <brief-file> and respond. Write your findings to <reply-file> when done."
+~/.claude/skills/herdr-dev/scripts/wait-result.sh <pane> <reply-file> <dispatch_id>
 ```
 
-Run each `prompt --wait` call with the Bash tool's `run_in_background: true`;
+Run each `wait-result.sh` call once with the Bash tool's `run_in_background: true`;
 it re-enters this session when it settles. Different panes can be started in
 the same turn. For state handling (blocked / stalled / approval dialogs), follow
 the "Herdr Dispatch Pattern" in the `herdr-dev` skill.
@@ -119,7 +128,7 @@ For each task, provide your response under the corresponding number.
 ### Step 6: Report
 
 After dispatching, end the turn with a status table. When results arrive, read
-each `<reply-file>` (or `herdr agent read`), then integrate them.
+each `<reply-file>` (or `$CTL read <pane> 60`), then integrate them.
 
 ```markdown
 ## Dispatched
@@ -154,4 +163,4 @@ After adjustment, re-display the updated plan.
 3. **Verify status by reading the pane** — idle/done can hide an approval dialog
 4. **Focused prompts** — each provider gets only the context it needs, not the entire conversation
 5. **Batch same-pane** — don't send 3 separate messages to codex when 1 will do
-6. **Fallback gracefully** — provider missing → next in chain → claude as last resort
+6. **Fallback explicitly** — try the available providers in the plan; none match → report and stop
