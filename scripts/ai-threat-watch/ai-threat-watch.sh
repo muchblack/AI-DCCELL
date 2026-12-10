@@ -6,8 +6,24 @@ set -u
 CONF="${AI_THREAT_CONF:-$HOME/.config/ai-threat/watch.env}"
 [ -f "$CONF" ] && . "$CONF"
 
-# Only one machine should run the watcher at a time (avoids double-processing).
 [ "${AI_THREAT_WATCH_ENABLED:-0}" = 1 ] || { echo "watcher disabled on this machine (AI_THREAT_WATCH_ENABLED!=1)"; exit 0; }
+
+# Shift split between two machines: ROLE=work notifies only during WORK_HOURS on weekdays (Taipei time),
+# ROLE=home notifies the rest of the time; unset ROLE = always on duty. Off duty still scans and keeps
+# the seen records current, so the hand-over never re-sends old mail.
+on_duty() {
+  local h d s e in_work=0
+  h=$(TZ=Asia/Taipei date +%H); d=$(TZ=Asia/Taipei date +%u)
+  s=${AI_THREAT_WORK_HOURS:-09-19}; e=${s#*-}; s=${s%-*}
+  [ "$d" -le 5 ] && [ $((10#$h)) -ge $((10#$s)) ] && [ $((10#$h)) -lt $((10#$e)) ] && in_work=1
+  case "${AI_THREAT_ROLE:-}" in
+    work) [ $in_work = 1 ] ;;
+    home) [ $in_work = 0 ] ;;
+    *) true ;;
+  esac
+}
+# seen records older than this (machine was off, watcher disabled, Herdr closed) are rebuilt silently
+STALE_MIN="${AI_THREAT_STALE_MIN:-60}"
 
 detect_root() {
   local c
@@ -37,16 +53,23 @@ trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 # macOS File Provider can show the folder as empty (launchd without access, or not hydrated):
 # treat "inbox has no subfolders" as unreadable, so an empty listing never resets the seen records.
 ls "$ROOT/inbox" 2>/dev/null | grep -qx claude || { echo "inbox not readable (no subfolders visible), skip"; exit 0; }
-TERMS=$(herdr-core ls 2>/dev/null) || { echo "herdr-core not reachable, skip"; exit 0; }
+DUTY=0; on_duty && DUTY=1
+TERMS=""
+if [ $DUTY = 1 ]; then TERMS=$(herdr-core ls 2>/dev/null) || { echo "herdr-core not reachable, skip"; exit 0; }; fi
 
 for pair in $AGENTS; do
   name="${pair%%:*}"; agent="${pair#*:}"
   inbox="$ROOT/inbox/$name"
   seen="$STATE/seen-$name"
   [ -d "$inbox" ] || continue
-  current=$(cd "$inbox" && ls -1 -- *.md 2>/dev/null | sort)
-  if [ ! -f "$seen" ]; then printf '%s\n' "$current" | sed '/^$/d' > "$seen"; continue; fi
-  sort -o "$seen" "$seen"
+  current=$(cd "$inbox" && ls -1 -- *.md 2>/dev/null | sed '/^$/d' | sort)
+  # first run, stale records, or off duty: record what is there and notify nothing
+  # (messages are never deleted, so the current listing is a superset of everything seen)
+  if [ $DUTY = 0 ] || [ ! -f "$seen" ] || [ -n "$(find "$seen" -mmin +"$STALE_MIN" 2>/dev/null)" ]; then
+    printf '%s\n' "$current" | sed '/^$/d' > "$seen"
+    continue
+  fi
+  touch "$seen"; sort -o "$seen" "$seen"
   new=$(printf '%s\n' "$current" | sed '/^$/d' | comm -13 "$seen" -)
   [ -n "$new" ] || continue
 

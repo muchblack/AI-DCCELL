@@ -12,8 +12,12 @@ mkdir -p "$CONF_DIR"
 if [ ! -f "$CONF" ]; then
   cat > "$CONF" <<'CFG'
 # ai-threat watcher config (sourced by ai-threat-watch.sh)
-# Only ONE machine should have this set to 1, otherwise messages are processed twice.
+# 1 = run the watcher on this machine. Two machines may both be 1 only if they split shifts via AI_THREAT_ROLE.
 AI_THREAT_WATCH_ENABLED=0
+# Shift split (Taipei time): work = notify on weekdays within AI_THREAT_WORK_HOURS, home = all other times.
+# Leave empty = always notify (then only ONE machine may be enabled, or messages are processed twice).
+AI_THREAT_ROLE=
+AI_THREAT_WORK_HOURS=09-19
 # Leave empty to auto-detect (WSL /mnt/g/..., macOS ~/Library/CloudStorage/GoogleDrive-*/...)
 AI_THREAT_ROOT=
 # herdr project whose panes get notified
