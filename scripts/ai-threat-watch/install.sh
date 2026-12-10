@@ -58,6 +58,8 @@ UNIT
     ;;
   Darwin)
     P="$HOME/Library/LaunchAgents/work.ai-threat.watch.plist"; LOG="$HOME/Library/Logs/ai-threat-watch.log"
+    # launchd jobs cannot read Google Drive (File Provider access); run the script through herdr-core, which can.
+    HC="$(command -v hc || echo "$HOME/.local/bin/hc")"
     launchctl bootout "gui/$(id -u)" "$P" 2>/dev/null || true
     if [ "$ACTION" = --uninstall ]; then rm -f "$P"; echo "uninstalled"; exit 0; fi
     mkdir -p "$(dirname "$P")"
@@ -66,7 +68,7 @@ UNIT
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>work.ai-threat.watch</string>
-  <key>ProgramArguments</key><array><string>$SCRIPT</string></array>
+  <key>ProgramArguments</key><array><string>$HC</string><string>exec</string><string>$SCRIPT</string></array>
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
   </dict>

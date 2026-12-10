@@ -12,12 +12,7 @@
 ```
 
 - Linux／WSL：使用 systemd user timer（`ai-threat-watch.timer`）。
-- macOS：launchd 讀不到 Google Drive（背景程式沒有 File Provider 存取權，inbox 會讀成空的），所以不要用 `install.sh`。改在 herdr 開常駐終端機跑迴圈：
-  ```bash
-  hc run --bg --name ai-threat-watch --cwd ~/Documents --no-parent \
-    bash -c 'while :; do date "+%F %T"; "$AGENTSKILL"/scripts/ai-threat-watch/ai-threat-watch.sh; sleep 300; done'
-  ```
-  `watch.env` 仍要設 `AI_THREAT_WATCH_ENABLED=1`，重開 Herdr 後要重跑這行。
+- macOS：使用 launchd（`~/Library/LaunchAgents/work.ai-threat.watch.plist`），但不是直接跑腳本，而是執行 `hc exec <腳本>`。原因是 launchd 的背景程式沒有 Google Drive 的存取權，inbox 會讀成空的，交給 herdr-core 伺服器執行才讀得到。紀錄寫在 `~/Library/Logs/ai-threat-watch.log`。
 
 ## 一次只開一台
 
@@ -36,7 +31,7 @@
 |---|---|---|
 | `AI_THREAT_WATCH_ENABLED` | 1 表示在這台機器啟用 | 0 |
 | `AI_THREAT_ROOT` | 共享資料夾路徑 | 自動偵測 WSL `/mnt/g/...` 或 macOS `~/Library/CloudStorage/GoogleDrive-*/...` |
-| `AI_THREAT_PROJECT` | 要通知哪個 herdr 專案的 pane | `documents` |
+| `AI_THREAT_PROJECT` | 要通知哪個 herdr 專案的 pane（不分大小寫） | `documents` |
 
 ## 相依工具
 

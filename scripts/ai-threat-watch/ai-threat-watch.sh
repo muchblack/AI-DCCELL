@@ -54,7 +54,7 @@ for pair in $AGENTS; do
 import json,sys
 want, proj = sys.argv[1], sys.argv[2]
 for t in json.load(sys.stdin)["terminals"]:
-    if t.get("agent")==want and t.get("where","").startswith(proj+" /") and t.get("state")=="live":
+    if t.get("agent")==want and t.get("where","").lower().startswith(proj.lower()+" /") and t.get("state")=="live":
         print(t["address"], t.get("status","")); break
 ' "$agent" "$PROJECT")
   [ -n "$pane" ] || { echo "$name: no live $agent pane in project $PROJECT, retry later"; continue; }
