@@ -16,7 +16,7 @@ The issue tracker is **lite-linear** (MCP server `lite-linear`). Follow `~/.clau
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it directly as a lite-linear issue (rules: `~/.claude/skills/scripts/lite-linear.md`):
+3. Write the spec using the template below and save it to `<project root>/docs/spec.md` (create `docs/` if missing; if `docs/spec.md` already exists, use `docs/spec-<short-kebab-topic>.md` instead of overwriting). Then publish it directly as a lite-linear issue (rules: `~/.claude/skills/scripts/lite-linear.md`):
    - **Pick the workspace first**: `bash ~/.claude/skills/scripts/linear-ws.sh [<project>]` → `workspace_key` for every call below (lite-linear.md §1). Pass `<project>` explicitly when the spec is for a repo that doesn't exist yet.
    - **Find the project**: `list_projects` and match the repo name against project names (lite-linear.md §2). Exactly one match → use its `key`. None or several → ask the user; don't guess.
    - **Get the triage label**: `list_labels` → id of `ready-for-agent` (lite-linear.md §3). Missing → stop and ask the user to create it.
