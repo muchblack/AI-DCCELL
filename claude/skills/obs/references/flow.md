@@ -152,6 +152,22 @@
 - `pull`：僅 pull
 - `log`：顯示最近 10 筆 commit
 
+**Drive 筆記匯入（僅 `/obs sync` 預設動作，且使用者直接下指令時）**：
+
+在 git 步驟之前執行。`new`／`write`／`sort`／`compile` 等子命令完成後的「自動走 sync」**不**觸發這一段，只做 git，避免每次寫筆記都順便跑 compile。使用 `--vault` 指定其他 vault 時也跳過，只處理 `$OBSIDIAN_VAULT`。
+
+1. 執行匯入腳本（Drive 資料夾路徑由 `OBS_DRIVE_NOTES` 指定，預設為 WSL 的 `/mnt/g/我的雲端硬碟/筆記`；macOS 請設成 `~/Library/CloudStorage/GoogleDrive-<email>/My Drive/筆記`）：
+   ```bash
+   bash ~/.claude/skills/obs/scripts/drive-import.sh "$VAULT"
+   ```
+   每行輸出代表一個結果：
+   - `IMPORTED <vault 相對路徑>`：已複製到 `myWiki/00-收件匣/drive-import/`，frontmatter 加上 `source: google-drive`，Drive 原檔移到 `筆記/已匯入/`
+   - `SKIPPED <檔名> (<原因>)`：`.gdoc`、`.gsheet` 這類雲端捷徑沒有實際內容，跳過
+   - `NOTHING`：沒有新檔
+   - `UNAVAILABLE <原因>`：Drive 沒有掛載，略過這一段，照常做 git
+2. 有任何 `IMPORTED` 時，走 `/obs compile "$VAULT/myWiki/00-收件匣/drive-import"` 流程，把匯入的筆記整理並歸檔。只編譯這個子資料夾，不碰收件匣裡的其他筆記。
+3. 回報時列出匯入、跳過的檔案和 compile 結果，再接著做下方的 git 步驟。
+
 **執行流程**：
 
 ```bash

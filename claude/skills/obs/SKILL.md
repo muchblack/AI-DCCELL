@@ -18,7 +18,7 @@ metadata:
 | `search <query>` | 搜尋筆記 |
 | `read <path>` | 讀取筆記 |
 | `write <path>` | 寫入筆記 |
-| `sync [action]` | Git 同步 |
+| `sync [action]` | Git 同步（直接執行 `sync` 時先匯入 Drive `筆記/` 資料夾並 compile） |
 | `sort [path]` | PARA 分類整理 |
 | `compile [path]` | AI 編譯：原始筆記 → 結構化 + 品質評分 + 歸檔 |
 | `graph [--open] [--moc]` | 知識圖譜生成（NetworkX + Louvain 社群偵測 + vis.js 視覺化） |
