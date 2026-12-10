@@ -4,13 +4,20 @@
 
 ## 安裝
 
+`$AGENTSKILL` 是 agentSkill repo 在這台機器的位置：WSL 是 `~/agentSkill`，macOS 是 `~/srv/agentSkills`。先設好再執行，例如 `AGENTSKILL=~/srv/agentSkills`。
+
 ```bash
-~/agentSkill/scripts/ai-threat-watch/install.sh            # 只安裝排程，watcher 預設關閉
-~/agentSkill/scripts/ai-threat-watch/install.sh --enable   # 安裝並在這台機器啟用
+"$AGENTSKILL"/scripts/ai-threat-watch/install.sh            # 只安裝排程，watcher 預設關閉
+"$AGENTSKILL"/scripts/ai-threat-watch/install.sh --enable   # 安裝並在這台機器啟用
 ```
 
 - Linux／WSL：使用 systemd user timer（`ai-threat-watch.timer`）。
-- macOS：使用 launchd（`~/Library/LaunchAgents/work.ai-threat.watch.plist`），紀錄寫在 `~/Library/Logs/ai-threat-watch.log`。
+- macOS：launchd 讀不到 Google Drive（背景程式沒有 File Provider 存取權，inbox 會讀成空的），所以不要用 `install.sh`。改在 herdr 開常駐終端機跑迴圈：
+  ```bash
+  hc run --bg --name ai-threat-watch --cwd ~/Documents --no-parent \
+    bash -c 'while :; do date "+%F %T"; "$AGENTSKILL"/scripts/ai-threat-watch/ai-threat-watch.sh; sleep 300; done'
+  ```
+  `watch.env` 仍要設 `AI_THREAT_WATCH_ENABLED=1`，重開 Herdr 後要重跑這行。
 
 ## 一次只開一台
 
@@ -18,9 +25,9 @@
 
 ```bash
 # 舊機器
-~/agentSkill/scripts/ai-threat-watch/install.sh --disable
+"$AGENTSKILL"/scripts/ai-threat-watch/install.sh --disable
 # 新機器
-~/agentSkill/scripts/ai-threat-watch/install.sh --enable
+"$AGENTSKILL"/scripts/ai-threat-watch/install.sh --enable
 ```
 
 ## 設定檔 `~/.config/ai-threat/watch.env`
@@ -44,5 +51,5 @@
 ## 移除
 
 ```bash
-~/agentSkill/scripts/ai-threat-watch/install.sh --uninstall
+"$AGENTSKILL"/scripts/ai-threat-watch/install.sh --uninstall
 ```

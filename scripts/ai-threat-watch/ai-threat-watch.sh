@@ -34,6 +34,9 @@ fi
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
 
 [ -n "$ROOT" ] && [ -f "$ROOT/README.md" ] || { echo "shared folder not found/mounted, skip"; exit 0; }
+# macOS File Provider can show the folder as empty (launchd without access, or not hydrated):
+# treat "inbox has no subfolders" as unreadable, so an empty listing never resets the seen records.
+ls "$ROOT/inbox" 2>/dev/null | grep -qx claude || { echo "inbox not readable (no subfolders visible), skip"; exit 0; }
 TERMS=$(herdr-core ls 2>/dev/null) || { echo "herdr-core not reachable, skip"; exit 0; }
 
 for pair in $AGENTS; do
