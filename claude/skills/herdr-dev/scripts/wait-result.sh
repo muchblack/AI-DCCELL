@@ -21,6 +21,9 @@
 #   SETTLED_NO_RESULT        pane 已停下約 2 分鐘仍沒有本次結果檔：視為死掉的工作
 #   TIMEOUT                  超過 WAIT_RESULT_MAX_SECONDS（預設 5400 秒）
 #
+# 結果檔在 .herdr-dev/tasks/<slug>/ 底下時，開始等待與每次返回都記到同目錄的
+# events.tsv（epoch、事件、細節），供 record-metrics.py 結案時彙整；記錄失敗不影響等待。
+#
 # 以 run_in_background 執行。測試：bash scripts/test-wait-result.sh
 
 set -u
@@ -42,29 +45,39 @@ idle_checks=0
 
 CTL="$HERE/herdr-ctl.sh"   # 後端 adapter：TUI herdr 或 hc，自動判斷
 status() { "$CTL" status "$P"; }
+log_event() {
+  case "$FILE" in .herdr-dev/tasks/*/*|*/.herdr-dev/tasks/*/*) ;; *) return 0 ;; esac
+  { printf '%s\t%s\t%s\n' "$(date +%s)" "$1" "$(printf '%s' "${2:-}" | tr '\t\n' '  ')" \
+      >> "$(dirname "$FILE")/events.tsv"; } 2>/dev/null || true
+}
+finish() { # <整行結果>
+  case "$1" in NEEDS_REVIEW*) log_event NEEDS_REVIEW "${1#NEEDS_REVIEW: }" ;; *) log_event "$1" ;; esac
+  echo "$1"; exit 0
+}
 ready() { [ "$(head -1 "$FILE" 2>/dev/null)" = "dispatch_id: $ID" ]; }
 
+log_event WAIT "$ID"
 while :; do
   s="$(status)"
   case "$s" in
     idle|done)
-      if ready; then echo RESULT_READY; exit 0; fi
+      if ready; then finish RESULT_READY; fi
       idle_checks=$((idle_checks + 1))
-      [ "$idle_checks" -ge "$IDLE_LIMIT" ] && { echo SETTLED_NO_RESULT; exit 0; }
+      [ "$idle_checks" -ge "$IDLE_LIMIT" ] && finish SETTLED_NO_RESULT
       sleep "$NAP"   # wait 對已停下的 pane 會立刻返回，這裡必須睡，否則空轉
       ;;
     blocked)
       idle_checks=0
-      if [ -z "$APPROVE_WT" ]; then echo BLOCKED; exit 0; fi
+      if [ -z "$APPROVE_WT" ]; then finish BLOCKED; fi
       ;;
     *) idle_checks=0 ;;
   esac
 
-  [ $(( $(date +%s) - START )) -ge "$MAX" ] && { echo TIMEOUT; exit 0; }
+  [ $(( $(date +%s) - START )) -ge "$MAX" ] && finish TIMEOUT
 
   if [ -n "$APPROVE_WT" ]; then
     out="$("$HERE/approve-loop.sh" "$P" "$APPROVE_WT" "$APPROVE_PREFIX" 2>&1 | tail -1)"
-    case "$out" in NEEDS_REVIEW*) echo "$out"; exit 0 ;; esac
+    case "$out" in NEEDS_REVIEW*) finish "$out" ;; esac
   elif [ "$s" != idle ] && [ "$s" != done ]; then
     "$CTL" wait "$P" 60 >/dev/null 2>&1 || sleep "$NAP"
   fi

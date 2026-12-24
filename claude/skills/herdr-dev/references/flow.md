@@ -269,7 +269,8 @@ Accept `verdict.md` only under the rules at the end of
   2. Dispatch + wait (Phase 2 step 3).
   3. On the reply → **Phase 3 step 1**.
   - After **2 fix rounds** still failing → AskUserQuestion: sticking point +
-    options (accept with debt / change approach / change scope).
+    options (accept with debt / change approach / change scope), and run Phase
+    5's metrics command with `ESCALATED` (a later PASS replaces that row).
   - Requirement disagreement → the Emperor's call, no ping-pong.
 
 State: `{ "step": "fix_dispatched", "round": <n>, "dispatch_seq": <k>, "dispatch_id": "<slug>-<k>" }`
@@ -308,11 +309,16 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
    outcome, rounds, branch, skipped 🟡, deferred items / `ponytail:` debt.
 2. Merges already happened. Extra commit/push only when asked; commit messages
    in Traditional Chinese with the current model's `Co-Authored-By:` trailer.
+   **Record metrics** first (before step 4 removes the branch), from the
+   project root:
+   `python3 ~/.claude/skills/herdr-dev/scripts/record-metrics.py <slug> PASS [--ticket <id>]`.
+   It prints one summary line: include it here and in step 3's comment. If it
+   says a review of the numbers is due, tell the Emperor. It fails → say so, go on.
 3. **Issue id and final PASS** → report back, with
    `workspace_key: state.linear_workspace` (otherwise skip silently; an
    escalated flow has nothing to report):
    - `save_comment` (繁中): outcome, merge and worker shas, branch, rounds,
-     test summary; tuning sha, 🟡 adopted / skipped with reasons, new debt. Not
+     test summary, the metrics line; tuning sha, 🟡 adopted / skipped with reasons, new debt. Not
      idempotent: on an uncertain result check `get_issue` before resending.
    - `get_issue` for `version`, then `save_issue` with `id`, `version`,
      `status: "done"`. `VERSION_CONFLICT` → re-read, retry once.

@@ -69,6 +69,9 @@ return costs main a full-context turn. It prints exactly one line:
 | `SETTLED_NO_RESULT` | `$CTL read`. Quota/rate-limit message → the prompt never ran: do not re-send there, ask the Emperor (switch model/provider or wait), re-dispatch with a new id. Sitting at a dialog → handle it. Otherwise dead job |
 | `TIMEOUT` (90 min) | `$CTL read`. Progress → re-run; stalled → dead job |
 
+Every return except `RESULT_READY` counts as an interruption: the script logs
+it to the task's `events.tsv` for Phase 5's metrics. Don't edit or delete it.
+
 **Dead job**: salvage on-disk work via git, re-dispatch the same brief with a
 new `dispatch_id`.
 

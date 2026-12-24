@@ -107,6 +107,7 @@ panes unless asked.
 - 🟡 suggestions get exactly one tuning round, outside the fix cap.
 
 **Finish**
+- Record each finished or escalated task with `scripts/record-metrics.py`.
 - On PASS with an issue id: comment, move to Done, remove worktrees and the
   dev branch without asking, then recommend the next ticket (read-only).
 - One ticket per session.
