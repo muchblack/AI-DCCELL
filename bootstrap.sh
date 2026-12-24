@@ -6,8 +6,7 @@
 # 功能：
 #   1. 建立 ~/.claude 下的 symlink（agents, skills, CLAUDE.md）
 #   2. 確保 scripts 有執行權限
-#   3. 建立 memory 目錄（telemetry）
-#   4. 執行 health-check 驗證環境
+#   3. 執行 health-check 驗證環境
 #
 # 用法：
 #   git clone <repo> && cd AI-DCCELL && ./bootstrap.sh
@@ -46,7 +45,7 @@ if ! command -v python3 >/dev/null 2>&1; then
 fi
 
 # === Step 1: Symlink 部署 ===
-echo -e "${CYAN}[1/4] Symlink 部署${NC}"
+echo -e "${CYAN}[1/3] Symlink 部署${NC}"
 mkdir -p "${TARGET_DIR}"
 
 deploy_link() {
@@ -85,7 +84,7 @@ deploy_link "CLAUDE.md"
 echo ""
 
 # === Step 1b: Codex Symlink 部署 ===
-echo -e "${CYAN}[1b/4] Codex 部署${NC}"
+echo -e "${CYAN}[1b/3] Codex 部署${NC}"
 CODEX_DIR="${HOME}/.codex"
 CODEX_SRC="${SCRIPT_DIR}/codex/AGENTS.md"
 CODEX_DST="${CODEX_DIR}/AGENTS.md"
@@ -112,7 +111,7 @@ fi
 echo ""
 
 # === Step 1c: Gemini Symlink 部署 ===
-echo -e "${CYAN}[1c/4] Gemini 部署${NC}"
+echo -e "${CYAN}[1c/3] Gemini 部署${NC}"
 GEMINI_DIR="${HOME}/.gemini"
 GEMINI_SRC="${SCRIPT_DIR}/.gemini/GEMINI.md"
 GEMINI_DST="${GEMINI_DIR}/GEMINI.md"
@@ -139,7 +138,7 @@ fi
 echo ""
 
 # === Step 1d: 外部 Skill 部署（git submodule，版本鎖在 agentSkill；更新用 scripts/update-vendor.sh）===
-echo -e "${CYAN}[1d/4] 外部 Skill 部署${NC}"
+echo -e "${CYAN}[1d/3] 外部 Skill 部署${NC}"
 if git -C "${SCRIPT_DIR}" submodule update --init >/dev/null 2>&1; then
     echo -e "  ${GREEN}✓ 外部 skill submodule（security-audit, open-seo-advisor, ui-ux-pro-max 套組, find-skills, react-best-practices）${NC}"
 else
@@ -151,7 +150,7 @@ fi
 echo ""
 
 # === Step 1e: herdr-dev 跨專案踩坑紀錄（獨立的 lessons 分支，company／main 共用）===
-echo -e "${CYAN}[1e/4] herdr-dev 踩坑紀錄${NC}"
+echo -e "${CYAN}[1e/3] herdr-dev 踩坑紀錄${NC}"
 LESSONS_DIR="${TARGET_DIR}/herdr-lessons"
 # single-branch clone 的 fetch refspec 不含 lessons，補上才能追蹤與 pull
 LESSONS_REFSPEC="+refs/heads/lessons:refs/remotes/origin/lessons"
@@ -171,7 +170,7 @@ fi
 echo ""
 
 # === Step 1f: SerpApi 金鑰（topic-pulse 搜尋熱度；金鑰不進版控，執行時輸入）===
-echo -e "${CYAN}[1f/4] SerpApi 金鑰${NC}"
+echo -e "${CYAN}[1f/3] SerpApi 金鑰${NC}"
 SERPAPI_ENV="${HOME}/.config/serpapi/.env"
 mkdir -p "$(dirname "${SERPAPI_ENV}")"
 if [[ -s "${SERPAPI_ENV}" ]]; then
@@ -197,7 +196,7 @@ fi
 echo ""
 
 # === Step 1g: 共用記憶 hooks 與 systemd units（不啟用 timer）===
-echo -e "${CYAN}[1g/4] 共用記憶設定${NC}"
+echo -e "${CYAN}[1g/3] 共用記憶設定${NC}"
 if ! python3 "${SOURCE_DIR}/skills/scripts/install-mem.py"; then
     echo -e "  ${YELLOW}警告：共用記憶設定未完成，請修正上方錯誤後重跑安裝器；繼續其餘部署步驟。${NC}"
 fi
@@ -213,7 +212,7 @@ echo "  Codex 首次載入時請信任新增的 SessionStart hook，並重開 Cl
 echo ""
 
 # === Step 2: Scripts 執行權限 ===
-echo -e "${CYAN}[2/4] Scripts 執行權限${NC}"
+echo -e "${CYAN}[2/3] Scripts 執行權限${NC}"
 SCRIPTS_DIR="${SOURCE_DIR}/skills/scripts"
 if [[ -d "${SCRIPTS_DIR}" ]]; then
     chmod +x "${SCRIPTS_DIR}"/*.sh 2>/dev/null || true
@@ -224,16 +223,8 @@ else
 fi
 echo ""
 
-# === Step 3: Memory 目錄 ===
-echo -e "${CYAN}[3/4] Memory 目錄初始化${NC}"
-MEMORY_DIR="${SOURCE_DIR}/skills/memory"
-mkdir -p "${MEMORY_DIR}"
-touch "${MEMORY_DIR}/telemetry.jsonl" 2>/dev/null || true
-echo -e "  ${GREEN}✓ memory/ 目錄就緒${NC}"
-echo ""
-
-# === Step 4: Health Check ===
-echo -e "${CYAN}[4/4] 環境驗證${NC}"
+# === Step 3: Health Check ===
+echo -e "${CYAN}[3/3] 環境驗證${NC}"
 HC="${SCRIPTS_DIR}/health-check.sh"
 if [[ -x "${HC}" ]]; then
     result=$(bash "${HC}" codex agy 2>/dev/null) || result="{}"
@@ -269,5 +260,4 @@ echo ""
 echo "  提示："
 echo "    - 修改 claude/ 下的內容，所有專案立即生效"
 echo "    - 移除部署：rm ~/.claude/{agents,skills,CLAUDE.md}"
-echo "    - 查看效能：bash ~/.claude/skills/scripts/telemetry-report.sh"
 echo ""

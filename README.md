@@ -15,17 +15,16 @@ chmod +x bootstrap.sh
 ./bootstrap.sh
 ```
 
-`bootstrap.sh` 會依序完成（共 4 個階段）：
+`bootstrap.sh` 會依序完成（共 3 個階段）：
 
-1. **[1/4]** 建立 `~/.claude/` 下的 symlink（`CLAUDE.md`、`agents/`、`skills/`）
-2. **[1b/4]** 部署 Codex 設定（`~/.codex/AGENTS.md`、`~/.codex/skills/`）
-3. **[1c/4]** 部署 Gemini 設定（`~/.gemini/GEMINI.md`）
-4. **[1d/4]** 初始化外部 skill submodule，並依 `shared-skills.txt` 把通用 skill 掛給 Codex 與 agy（見下方「與 Codex／agy 共用」）
-5. **[1e/4]** 把 `lessons` 分支掛成 `~/.claude/herdr-lessons/`（見下方「herdr-dev 跨專案踩坑紀錄」）
-6. **[1f/4]** 建立 SerpApi 金鑰檔 `~/.config/serpapi/.env`（權限 600），供 `topic-pulse` 的搜尋熱度（Google Trends）使用。檔案已存在就只重設權限；不存在時取環境變數 `SERPAPI_API_KEY`，沒有就在終端機詢問（不回顯，可留空跳過）
-7. **[2/4]** 設定 scripts 執行權限
-8. **[3/4]** 初始化 memory 目錄（telemetry）
-9. **[4/4]** 執行 health check，驗證 Gemini / Codex / provider 連線
+1. **[1/3]** 建立 `~/.claude/` 下的 symlink（`CLAUDE.md`、`agents/`、`skills/`）
+2. **[1b/3]** 部署 Codex 設定（`~/.codex/AGENTS.md`、`~/.codex/skills/`）
+3. **[1c/3]** 部署 Gemini 設定（`~/.gemini/GEMINI.md`）
+4. **[1d/3]** 初始化外部 skill submodule，並依 `shared-skills.txt` 把通用 skill 掛給 Codex 與 agy（見下方「與 Codex／agy 共用」）
+5. **[1e/3]** 把 `lessons` 分支掛成 `~/.claude/herdr-lessons/`（見下方「herdr-dev 跨專案踩坑紀錄」）
+6. **[1f/3]** 建立 SerpApi 金鑰檔 `~/.config/serpapi/.env`（權限 600），供 `topic-pulse` 的搜尋熱度（Google Trends）使用。檔案已存在就只重設權限；不存在時取環境變數 `SERPAPI_API_KEY`，沒有就在終端機詢問（不回顯，可留空跳過）
+7. **[2/3]** 設定 scripts 執行權限
+8. **[3/3]** 執行 health check，驗證 Gemini / Codex / provider 連線
 
 ### 手動設定（bootstrap 不處理）
 
@@ -86,7 +85,7 @@ python3 ~/.claude/skills/scripts/mem-digest.py --dry-run
 
 `--dry-run` 只列出過濾後的資料，不寫檔也不呼叫模型。測試可用 `OBSIDIAN_VAULT`、`MEM_FALLBACK_VAULT`、`MEM_DIGEST_CLAUDE_BIN`、`MEM_DIGEST_HERDR_BIN` 指定隔離來源與假執行檔。
 
-使用 `/mem <內容>` 去識別化、查重並逐筆確認後寫入；`/mem review` 逐條審核草稿，處理完移至 `reviewed/`。核心段落會合併或移至非核心段落以維持注入預算。「觀察」不進核心。herdr worker 不寫入，交 main 處理。vault 只做限定記憶路徑的提交，不包含其他已 stage 的筆記，永遠不 push。`mem` 透過 `shared-skills.txt` 共用給 Codex 與 agy，與既有 telemetry 的 `memory` 不同。
+使用 `/mem <內容>` 去識別化、查重並逐筆確認後寫入；`/mem review` 逐條審核草稿，處理完移至 `reviewed/`。核心段落會合併或移至非核心段落以維持注入預算。「觀察」不進核心。herdr worker 不寫入，交 main 處理。vault 只做限定記憶路徑的提交，不包含其他已 stage 的筆記，永遠不 push。`mem` 透過 `shared-skills.txt` 共用給 Codex 與 agy。
 
 ### 外部 Skill（git submodule）
 
@@ -164,7 +163,7 @@ claude/skills/scripts/health-check.sh
 |------------|---------|---------|
 | **自我再生** Regeneration | 核心未毀即可瞬間復原 | 健康檢查、指數退避重試、超時殺進程、狀態快照與修復 |
 | **自我增殖** Multiplication | 感染後幾何級數擴散 | Skill 骨架生成、評分 rubric 單一來源 |
-| **自我進化** Evolution | 依環境/對手自動進化 | 呼叫遙測、效能報告 |
+| **自我進化** Evolution | 依環境/對手自動進化 | 跨專案踩坑紀錄、跨 AI 共用記憶 |
 
 ### 自我再生（Regeneration）— 容錯與自動恢復
 
@@ -183,12 +182,12 @@ claude/skills/scripts/health-check.sh
 | `scripts/scaffold.sh` | Skill 骨架生成器（simple / intermediate / complex） |
 | `linus-review/rubric.md` | 三級評分（🟢🟡🔴）的唯一定義來源 |
 
-### 自我進化（Evolution）— 效能追蹤與智慧路由
+### 自我進化（Evolution）— 從實際工作累積經驗
 
 | 項目 | 功能 |
 |------|------|
-| `scripts/telemetry.sh` | Skill 呼叫記錄（provider、耗時、結果、是否降級） |
-| `scripts/telemetry-report.sh` | 效能報告（成功率、耗時、降級頻率） |
+| `lessons` 分支 | 每張票踩到的坑，下一張票依技術棧帶進 brief |
+| `/mem` | Claude、Codex、agy 共用的記憶，寫入前經使用者確認 |
 
 ---
 
@@ -215,8 +214,7 @@ AI-DCCELL/
 │   ├── CLAUDE.md          # 全域 Claude 指令
 │   ├── agents/            # 空（.gitkeep）；角色知識已併入 herdr-dev／herdr-mkt
 │   └── skills/            # 52 個 skill 定義
-│       ├── scripts/       # 14 個共用基礎腳本（DG Cell Core）
-│       ├── memory/        # 學習記憶（telemetry）
+│       ├── scripts/       # 13 個共用基礎腳本（DG Cell Core）
 │       └── ...            # herdr-dev, herdr-mkt, linus-review, linus-analyze,
 │                          #   topic-pulse, 命理三件套 等
 ├── codex/
@@ -233,7 +231,7 @@ AI-DCCELL/
 ## 體系數據
 
 - **Skills**：52 個（涵蓋開發工作流、程式碼審查、輿情分析、命理三件套、影像生成、求職、股市分析等）
-- **基礎腳本**：14 個（`claude/skills/scripts/`）
+- **基礎腳本**：13 個（`claude/skills/scripts/`）
 - **AI Providers**：Claude、Codex、agy（Antigravity）、opencode、droid
 - **通訊協定**：herdr pane 派工（brief／report／verdict 檔案交接）、Linus 式審查
 

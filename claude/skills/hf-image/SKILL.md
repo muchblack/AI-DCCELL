@@ -140,16 +140,6 @@ Display error with actionable suggestion:
 | `timeout`       | "Request timed out. Try a simpler prompt or different model."     |
 | `network`       | "Cannot reach HF API. Check internet connection."                 |
 
-### Step 4.5: Telemetry (automatic)
-
-After every invocation, record telemetry:
-
-```bash
-bash ~/.claude/skills/scripts/telemetry.sh record hf-image hf <duration_ms> <result>
-```
-
-- `result`: `ok` / `error` / `timeout` / `rate_limited`
-
 ## History & Refine
 
 - History is stored at `~/.claude/hf-images/history.jsonl`
