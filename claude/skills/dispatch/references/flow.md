@@ -112,7 +112,7 @@ $CTL prompt <pane> "Read <brief-file> and respond. Write your findings to <reply
 Run each `wait-result.sh` call once with the Bash tool's `run_in_background: true`;
 it re-enters this session when it settles. Different panes can be started in
 the same turn. For state handling (blocked / stalled / approval dialogs), follow
-the "Herdr Dispatch Pattern" in the `herdr-dev` skill.
+`~/.claude/skills/herdr-dev/references/panes.md`.
 
 **5.3 Batch same-pane tasks** into one brief with numbered sections:
 

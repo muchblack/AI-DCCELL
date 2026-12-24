@@ -132,7 +132,7 @@ matching pane exists, report to the user and stop — NEVER fall back to
 headless `codex exec` / `agy --print` / `gemini -p` / `opencode run`, and
 never silently do the work solo.
 
-Use the exact pattern in `herdr-dev` → "Herdr Dispatch Pattern" (brief via
+Use the exact pattern in `~/.claude/skills/herdr-dev/references/panes.md` (brief via
 file, `$CTL prompt <pane> "..."` which never waits, then `wait-result.sh`
 once in the background, `$CTL status` + `$CTL read <pane> <lines>` on return,
 approval loop, stall handling). Don't duplicate it here.

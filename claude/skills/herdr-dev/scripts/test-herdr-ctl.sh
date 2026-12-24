@@ -127,6 +127,16 @@ for B in tui hc; do
     called "hc start codex args" "hc run --bg --outlive-parent --no-notify --cwd /wt --json $TMP/bin/codex --no-daemon -a untrusted"
   fi
 
+  reset
+  if [ $B = tui ]; then
+    ctl stop w2:p2 >/dev/null 2>&1; eq "tui stop → exit 2" 2 "$?"
+    grep -q . "$TMP/calls" && { echo "FAIL tui stop sent a command"; fail=1; } || echo "ok   tui stop sends nothing"
+  else
+    ctl stop t4 >/dev/null; eq "hc stop exit 0" 0 "$?"
+    called "hc stop kill" "hc kill t4"
+    called "hc stop rm" "hc rm t4"
+  fi
+
   ctl bogus >/dev/null 2>&1; eq "$B unknown verb → exit 2" 2 "$?"
 done
 

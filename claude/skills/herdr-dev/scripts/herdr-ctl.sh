@@ -31,6 +31,7 @@
 #                                         tui：必須給 --pane（一個停在 shell prompt 的既有 pane，
 #                                              不是的話 exit 2、什麼都不送），
 #                                              先 cd 到 <cwd> 再啟動 agent
+#   herdr-ctl.sh stop <id>                結束 agent 並移除終端機（只有 hc；tui exit 2、什麼都不送）
 #
 # 測試：bash scripts/test-herdr-ctl.sh
 
@@ -152,5 +153,9 @@ i=d["result"]["process_info"]; print("yes" if i["shell_pid"]==i["foreground_proc
                 | jq_py 'print(d["address"])'
         fi ;;
 
-    *) die "未知動詞 '$verb'。可用：backend list status prompt wait read keys start" ;;
+    # 結束 agent 並移除終端機；換新 context 先用 $CTL new，清不掉才 stop + start
+    hc:stop)  id="${1:?id}"; hc kill "$id" >/dev/null || exit $?; hc rm "$id" >/dev/null ;;
+    tui:stop) die "tui 後端沒有 stop：用 new 動詞清 context，或結束 agent 後用 start --pane 重開" ;;
+
+    *) die "未知動詞 '$verb'。可用：backend list status prompt wait read keys new start stop" ;;
 esac

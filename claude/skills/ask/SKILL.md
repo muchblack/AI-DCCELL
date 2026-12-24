@@ -51,7 +51,7 @@ When the wait settles: `$CTL status <pane_id>` for the state, then either
 `<reply-file>` if the prompt asked the target to write one. `blocked` means
 either an approval prompt (`$CTL keys <pane_id> <key>`) or a real
 question for the user — read the pane to tell which. If this call behaves
-unexpectedly, the `herdr-dev` skill's "Herdr Dispatch Pattern" section has
+unexpectedly, `~/.claude/skills/herdr-dev/references/panes.md` has
 the full state-machine detail (stalls, repeated approval cycles, stale-pane
 context) — this section only covers the common path for a one-off ask.
 
