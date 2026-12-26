@@ -31,7 +31,7 @@
 
 ## 本機模型（context 就是成本）
 
-opencode 接本機 llama.cpp server（`localhost:8090`，launchd `com.llama.server`），模型 Qwen3.6-35B-A3B IQ2_M，**單一 slot、64k context**。
+opencode 接本機 llama.cpp server（`localhost:8090`，launchd `com.llama.server`），模型 Qwen4-35B-A3B UD-IQ2_M，**單一 slot、64k context**。
 
 - 讀 prompt 每秒約 400–560 tokens，**context 越長，每一輪越慢**：讀檔只讀需要的範圍，不要整包 dump 大檔或長 log；大 payload（API dump、JSON 清單）先落地成檔案，只讀需要的切片。
 - **不要開 subagent**：單 slot 會跟主 session 互卡排隊。需要驗證時在主 session 內用最少的指令跑完。

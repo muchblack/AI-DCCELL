@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "llama-local//Users/huai-chitzeng/srv/llama_models/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-IQ2_M.gguf",
+  "model": "llama-local/qwen4-35b-a3b",
   "plugin": ["@dietrichgebert/ponytail"],
   // herdr worker 常被派去 ~/code 底下的專案，預設 ask 會卡在 TUI 對話框（approve-loop 讀不到按鈕式對話框）
   "permission": {
@@ -21,8 +21,9 @@
         "apiKey": "dummy"
       },
       "models": {
-        "/Users/huai-chitzeng/srv/llama_models/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive-IQ2_M.gguf": {
-          "name": "Qwen3.6-35B-A3B IQ2_M (llama.cpp)"
+        "qwen4-35b-a3b": {
+          "name": "Qwen4-35B-A3B UD-IQ2_M (llama.cpp)",
+          "limit": { "context": 65536, "output": 16384 }
         }
       }
     }
