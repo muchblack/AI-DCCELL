@@ -139,7 +139,6 @@ cat > "${SKILL_DIR}/adapters/claude-code.md" << EOF
 
 ## Platform-Specific Notes
 
-- MCP tools available via \`mcp__mcp-ai-bridge__*\`
 - Async delegation via \`/ask <provider>\`
 EOF
 
