@@ -213,7 +213,7 @@ AI-DCCELL/
 ├── claude/
 │   ├── CLAUDE.md          # 全域 Claude 指令
 │   ├── agents/            # 空（.gitkeep）；角色知識已併入 herdr-dev／herdr-mkt
-│   └── skills/            # 52 個 skill 定義
+│   └── skills/            # 54 個 skill 定義
 │       ├── scripts/       # 13 個共用基礎腳本（DG Cell Core）
 │       └── ...            # herdr-dev, herdr-mkt, linus-review, linus-analyze,
 │                          #   topic-pulse, 命理三件套 等
@@ -230,7 +230,7 @@ AI-DCCELL/
 
 ## 體系數據
 
-- **Skills**：52 個（涵蓋開發工作流、程式碼審查、輿情分析、命理三件套、影像生成、求職、股市分析等）
+- **Skills**：54 個（涵蓋開發工作流、程式碼審查、輿情分析、命理三件套、影像生成、求職、股市分析等）
 - **基礎腳本**：13 個（`claude/skills/scripts/`）
 - **AI Providers**：Claude、Codex、agy（Antigravity）、opencode、droid
 - **通訊協定**：herdr pane 派工（brief／report／verdict 檔案交接）、Linus 式審查
