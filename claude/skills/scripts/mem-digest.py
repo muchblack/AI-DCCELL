@@ -223,6 +223,20 @@ def render(items):
             + '\n\n'.join('## ' + name + '\n\n' + '\n\n'.join(lines) for name, lines in sections.items()) + '\n')
 
 
+def notify(title, body):
+    """macOS 用系統通知，其他平台用 herdr；通知失敗不影響彙整結果。"""
+    herdr = os.environ.get('MEM_DIGEST_HERDR_BIN')
+    if sys.platform == 'darwin' and not herdr:
+        command = ['osascript', '-e', 'on run argv', '-e',
+                   'display notification (item 2 of argv) with title (item 1 of argv)', '-e', 'end run', title, body]
+    else:
+        command = [herdr or 'herdr', 'notification', 'show', title, '--body', body]
+    try:
+        subprocess.run(command, capture_output=True, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def main():
     end = int(time.time()) * 1000
     parser = argparse.ArgumentParser(description=__doc__)
@@ -266,12 +280,7 @@ def main():
             suffix += 1
         atomic_write(draft, render(items))
         atomic_write(cursor_path, json.dumps(end) + '\n')
-        try:
-            subprocess.run([os.environ.get('MEM_DIGEST_HERDR_BIN', 'herdr'), 'notification', 'show',
-                            '記憶草稿待審', '--body', f'{draft}\n項目數：{len(items)}'],
-                           capture_output=True, timeout=10, check=False)
-        except (OSError, subprocess.SubprocessError):
-            pass
+        notify('記憶草稿待審', f'{draft}\n項目數：{len(items)}')
     finally:
         if not args.dry_run:
             lock.close()
@@ -283,4 +292,6 @@ if __name__ == '__main__':
         sys.exit(main())
     except (OSError, ValueError, subprocess.SubprocessError):
         print('記憶彙整失敗；游標未推進，請稍後重試。', file=sys.stderr)
+        if '--dry-run' not in sys.argv:
+            notify('記憶彙整失敗', '游標未推進，下次排程會重試。')
         sys.exit(1)

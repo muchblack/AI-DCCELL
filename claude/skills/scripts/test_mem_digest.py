@@ -264,6 +264,24 @@ class DigestTests(unittest.TestCase):
         self.assertFalse(self.drafts())
         self.assertFalse((self.home / 'prompt').exists())
 
+    def test_failure_notifies(self):
+        self.seed()
+        self.env['FAKE_EXIT'] = '1'
+        self.assertNotEqual(self.run_cli().returncode, 0)
+        self.assertIn('記憶彙整失敗', json.loads((self.home / 'notification').read_text()))
+
+    @unittest.skipUnless(sys.platform == 'darwin', '只在 macOS 使用 osascript')
+    def test_macos_notification(self):
+        self.seed()
+        self.env['FAKE_OUTPUT'] = json.dumps({'items': [self.item()]})
+        del self.env['MEM_DIGEST_HERDR_BIN']
+        (self.home / 'osascript').symlink_to(self.fake)
+        self.env['PATH'] = f"{self.home}:{self.env['PATH']}"
+        self.assertEqual(self.run_cli().returncode, 0)
+        args = json.loads((self.home / 'notification').read_text())
+        self.assertEqual(args[-2], '記憶草稿待審')
+        self.assertIn(str(self.drafts()[0]), args[-1])
+
     def test_vault_unchanged(self):
         self.seed()
         self.env['FAKE_OUTPUT'] = json.dumps({'items':[self.item()]})
