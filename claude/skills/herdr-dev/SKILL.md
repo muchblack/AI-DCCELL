@@ -14,7 +14,7 @@ a worker pane builds, a reviewer pane reviews.
 ```
 input (issue / doc)
   → [main] sync with remote (diverged → stop)
-  → [main] confirm requirement      (question → ask the Emperor)
+  → [main] confirm requirement      (question → ask the user)
   → [reviewer] review the brief     (max 2 rounds; main arbitrates)
   → [worker] TDD develop            (RED → minimal GREEN, slice by slice)
   → [main] verify via git, merge, /linus-review   (CRITICAL → fix loop)
@@ -48,12 +48,12 @@ agents: one CLI cannot both write and review the same change.
    `workspace_key`. Resolve it before `get_issue` — a wrong one builds
    someone else's requirement and closes an unrelated issue in Phase 5:
    `bash ~/.claude/skills/scripts/linear-ws.sh` in the project; `unknown` →
-   ask the Emperor and append it to `~/.config/linear-workspaces.tsv`.
+   ask the user and append it to `~/.config/linear-workspaces.tsv`.
    `get_issue` must return the same `workspace_key`; `NOT_FOUND` → stop and
    ask. Record `linear_workspace` in state and use it for the whole flow.
 2. **Doc path** → verify it is readable, proceed.
 3. **Neither** → AskUserQuestion (四段式) whether an issue or a local document
-   exists. If not: PAUSE, tell the Emperor to run `/grill-with-docs` (+
+   exists. If not: PAUSE, tell the user to run `/grill-with-docs` (+
    `/to-spec`), then re-enter with `/herdr-dev <issue-id>`. END TURN.
 
 Never substitute an inline chat description for a missing requirement.
@@ -66,7 +66,7 @@ Never substitute an inline chat description for a missing requirement.
 | Worker | writes code in its own worktree, on branch `herdr/dev-<slug>` |
 | Reviewer | reads and runs tests in a detached worktree; writes only its verdict |
 
-A missing pane → tell the Emperor which agent to start, END TURN; do not spawn
+A missing pane → tell the user which agent to start, END TURN; do not spawn
 panes unless asked.
 
 ## Core Principles
@@ -76,7 +76,7 @@ panes unless asked.
 - Scope, behaviour or acceptance ambiguity → AskUserQuestion, at any time.
   Implementation details are the worker's; do not escalate them.
 - The brief is reviewed before TDD. The reviewer advises, main arbitrates,
-  the Emperor decides scope.
+  the user decides scope.
 
 **Evidence**
 - TDD is mandatory: no RED and GREEN command evidence → incomplete,
@@ -103,7 +103,7 @@ panes unless asked.
   goes back to the worker without reaching the reviewer.
 - Fixes go back to the worker, never re-implemented in main. Max 2 fix
   rounds (including those from `/linus-review` and the boundary gate), then
-  escalate to the Emperor.
+  escalate to the user.
 - 🟡 suggestions get exactly one tuning round, outside the fix cap.
 
 **Finish**

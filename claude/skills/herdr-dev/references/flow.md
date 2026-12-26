@@ -1,9 +1,9 @@
 # Herdr-Dev Execution Flow
 
 Inter-AI briefs are in **English**; user-facing output is **Traditional
-Chinese** in Grand Council minister tone. `$CTL`, waiting, approvals and context clearing:
+Chinese**. `$CTL`, waiting, approvals and context clearing:
 `references/panes.md`. "Dispatch + wait" below always means that pattern, then
-one short line to the Emperor (`<agent> 開發中…` / `審查中…`) and **END TURN**; the
+one short line to the user (`<agent> 開發中…` / `審查中…`) and **END TURN**; the
 background wait re-enters the session exactly once.
 
 `$ARGUMENTS`: an issue id, a doc path, an inline description (still gated by
@@ -32,7 +32,7 @@ See SKILL.md.
 
 ## Phase 1: main — Confirm the Requirement
 
-1. **Read the requirement** fully. Large → scope to what the Emperor asked; if
+1. **Read the requirement** fully. Large → scope to what the user asked; if
    unstated, take the smallest coherent unit and state the assumption.
 2. **Sync with the remote before analyzing**: a brief written on a stale main
    re-implements or reverts work pushed from another machine. With `git_repo`
@@ -86,7 +86,7 @@ See SKILL.md.
      data in the brief, a non-zero exit or permission denied → skip silently.
      Flagged (`noul < 0.5` or `abs(noul - 0.5) < 0.3`) → re-read that part:
      tighten the brief, or name the spot in `brief-review.md`. Never cite Jev
-     to the Emperor or reviewer, never let it replace the round.
+     to the user or reviewer, never let it replace the round.
    - `mkdir -p .herdr-dev/tasks/<slug>`; save the brief there as
      `requirement.md`; record
      `brief_sha256`.
@@ -140,7 +140,7 @@ State: `{ "step": "brief_review_dispatched", "brief_sha256": "<sha>", "brief_rev
      (`app/Foo/**`; `*` does not cross `/`), `?` in front for
      `may_touch_with_reason`.
    - Tests run in a container → confirm its mount covers the worktree; if
-     not, flag it to the Emperor, don't guess a fix.
+     not, flag it to the user, don't guess a fix.
    - PHP: inside the container, `php -r 'require "vendor/autoload.php"; echo (new ReflectionClass(<any app class>::class))->getFileName();'`
      must print a path under the worktree.
    - Needs `node_modules` → install or copy it before dispatch; the worker's
@@ -172,6 +172,10 @@ State: `{ "step": "brief_review_dispatched", "brief_sha256": "<sha>", "brief_rev
    - "Run test/build commands plainly — no `| tee`, no `;`/`&&` chains."
    - "For `git commit`, use a plain one-line `-m \"<message>\"` — no `$(cat
      <<'EOF' …)` or other command substitution in the message."
+   - "In a git worktree, request escalated permissions for `git add` and `git
+     commit` right away: the sandbox keeps the main repo's `.git/worktrees/`
+     read-only, so they fail inside it. Don't try them in the sandbox first,
+     and don't report BLOCKED for this."
 
    (Anything else can't be parsed by approve-loop and wakes main each time.)
 
@@ -220,7 +224,7 @@ State: `{ "step": "dev_dispatched", "round": 0, "base_sha": "<sha>", "owns": [..
    | `result_sha`, `base_sha` | branch differs from the report → re-check before trusting it |
    | boundary FAIL | don't merge or review: fix brief to revert those paths (no RED needed); counts as a fix round |
    | boundary CHECK | the report must justify each path, else as FAIL |
-   | worktree not clean | claimed file → worker commits it; stray → confirm deletion with the Emperor. Never `git add -A` |
+   | worktree not clean | claimed file → worker commits it; stray → confirm deletion with the user. Never `git add -A` |
 
    (Non-git fallback: check by hand that the shared tree holds nothing beyond
    the claimed changes.) Then:
@@ -259,7 +263,7 @@ Accept `verdict.md` only under the rules at the end of
 
 - **PASS, no 🟡** → Phase 5.
 - **PASS with 🟡**, tuning not yet done → **Phase 4.5**, before any reporting.
-- **BLOCKED** → fix the cause (or ask the Emperor), re-dispatch the same review
+- **BLOCKED** → fix the cause (or ask the user), re-dispatch the same review
   with a new id. Neither PASS nor a fix round.
 - **FIX** → back to the worker:
   1. Fix brief → `brief.md`: findings verbatim, ranked; unmet criteria; a
@@ -271,7 +275,7 @@ Accept `verdict.md` only under the rules at the end of
   - After **2 fix rounds** still failing → AskUserQuestion: sticking point +
     options (accept with debt / change approach / change scope), and run Phase
     5's metrics command with `ESCALATED` (a later PASS replaces that row).
-  - Requirement disagreement → the Emperor's call, no ping-pong.
+  - Requirement disagreement → the user's call, no ping-pong.
 
 State: `{ "step": "fix_dispatched", "round": <n>, "dispatch_seq": <k>, "dispatch_id": "<slug>-<k>" }`
 
@@ -282,7 +286,7 @@ State: `{ "step": "fix_dispatched", "round": <n>, "dispatch_seq": <k>, "dispatch
 At most once per task (`tuning_round: 1`); outside the fix cap.
 
 1. **Triage**, default **adopt**. Skip only what (a) contradicts the
-   requirement or a decision of the Emperor, (b) is process feedback that can't be
+   requirement or a user decision, (b) is process feedback that can't be
    applied retroactively (carry it to the next brief), or (c) is
    `needs_validation` on a fact outside the repo. Each skip gets a one-line
    reason. Changes what gets built → AskUserQuestion first.
@@ -313,7 +317,7 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
    project root:
    `python3 ~/.claude/skills/herdr-dev/scripts/record-metrics.py <slug> PASS [--ticket <id>]`.
    It prints one summary line: include it here and in step 3's comment. If it
-   says a review of the numbers is due, tell the Emperor. It fails → say so, go on.
+   says a review of the numbers is due, tell the user. It fails → say so, go on.
 3. **Issue id and final PASS** → report back, with
    `workspace_key: state.linear_workspace` (otherwise skip silently; an
    escalated flow has nothing to report):
@@ -329,7 +333,7 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
    - `git worktree remove` worker and reviewer, `git worktree prune`; delete
      scratch dirs this flow created under `.herdr-dev/`.
    - Panes whose cwd was in a removed worktree: hc → `$CTL stop <id>`, drop it
-     from state; TUI → tell the Emperor which to restart. Never stop a pane at
+     from state; TUI → tell the user which to restart. Never stop a pane at
      the project root or in another project.
    - `git branch -d herdr/dev-<slug>`; refused → stop and report, never `-D`.
      Ever pushed → report it, don't delete the remote branch.
@@ -353,13 +357,13 @@ State: `{ "step": "tuning_dispatched", "tuning_round": 1, "dispatch_seq": <k>, "
        keep the line above the cap and say so. Content must never be lost.
      - Commit on its `lessons` branch (`git -C ~/.claude/herdr-lessons commit
        -qam "lessons：<一行摘要>"`), show the added lines; push (`git pull
-       --rebase -q && git push -q` there) only after the Emperor confirms. The
+       --rebase -q && git push -q` there) only after the user confirms. The
        file merges with `union`: after a pull, check for the same line twice.
-       Directory missing → write nothing, tell the Emperor.
+       Directory missing → write nothing, tell the user.
    - **This project's code or domain** → `.herdr/lessons.md`:
      `- [YYYY-MM-DD <slug>] <trigger: layer/file/command> — <pitfall> → <fix>`.
      Drop replaced or dead lines. Cap 30, drop the oldest.
-   - **The herdr-dev flow itself** → propose a skill edit to the Emperor.
+   - **The herdr-dev flow itself** → propose a skill edit to the user.
 
    Say in one line what was added where, then move the notepad to
    `.herdr/history/<slug>.md`.

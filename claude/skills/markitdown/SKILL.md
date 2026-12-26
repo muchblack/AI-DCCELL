@@ -73,7 +73,7 @@ rather than dumping to stdout, otherwise the conversation context bloats.
 
 ### Step 3: Report
 
-After conversion succeeds, briefly tell 皇上:
+After conversion succeeds, briefly tell the user:
 
 - Output location (file path or "stdout")
 - A 1–2 line preview of the Markdown (first heading, table count, etc.)
@@ -94,9 +94,9 @@ it can be huge. Save to file and summarize.
 ## Boundaries
 
 - This skill does NOT do LLM image captioning. Pure format conversion only.
-  If 皇上 wants AI-generated alt-text for images, ask first — would need
+  If the user wants AI-generated alt-text for images, ask first — would need
   OpenAI client wiring.
 - Do NOT use markitdown for HTML scraping when `WebFetch` would do — markitdown
-  is for converting files 朕 already has, not for arbitrary web crawling.
+  is for converting files the user already has, not for arbitrary web crawling.
 - Token-aware: PDFs/XLSX can balloon to tens of MB of Markdown. Always prefer
   `-o file.md` for anything non-trivial, then read the file.

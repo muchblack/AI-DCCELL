@@ -10,7 +10,7 @@ CTL=~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh
 
 Backend: `HERDR_BACKEND=hc|tui` if set → `hc` when `HC_TERMINAL_ID` is set →
 `tui` when `herdr agent list` succeeds → `hc` when `hc ls` succeeds →
-otherwise exit 3. Exit 3 or no matching pane → report to the Emperor and stop.
+otherwise exit 3. Exit 3 or no matching pane → report to the user and stop.
 Never fall back to headless `codex exec` / `agy --print` / `gemini -p` /
 `opencode run`, or silently do the work solo.
 
@@ -36,14 +36,14 @@ docs. Flag changes are fixed in the adapter and its test only
 - While `working`/`blocked`, `read` returns only the visible screen.
 - `hc send` wraps the prompt as `<hc from="<main id>">…</hc>`. A worker that
   replies through hc is violating its brief: `esc` it.
-- `start` creates a hidden child terminal; the Emperor needs `hc attach <id>` to
+- `start` creates a hidden child terminal; the user needs `hc attach <id>` to
   watch it. Prefer `$CTL new` on an existing pane.
 - A codex started in a new folder shows "Trust this folder?" (status
   `unknown`): `$CTL read`, `$CTL keys <id> enter`, wait for `idle`. A new or
   changed hook then shows "Hooks need review" (also `unknown`, so
-  `wait-result.sh` won't wake on it): never trust hooks on the Emperor's behalf.
+  `wait-result.sh` won't wake on it): never trust hooks on the user's behalf.
   Confirm with `$CTL read` that option 3 is "Continue without trusting",
-  `$CTL keys <id> down down enter`, and tell the Emperor which hook needs review.
+  `$CTL keys <id> down down enter`, and tell the user which hook needs review.
 
 ## Dispatch and wait
 
@@ -65,8 +65,8 @@ return costs main a full-context turn. It prints exactly one line:
 |---|---|
 | `RESULT_READY` | read the file, continue |
 | `NEEDS_REVIEW: <cmd>` | judge it (below), approve or `esc`, re-run the script |
-| `BLOCKED` | `$CTL read <pane> 40`: permission prompt → judge it; requirement question → ask the Emperor; then re-run |
-| `SETTLED_NO_RESULT` | `$CTL read`. Quota/rate-limit message → the prompt never ran: do not re-send there, ask the Emperor (switch model/provider or wait), re-dispatch with a new id. Sitting at a dialog → handle it. Otherwise dead job |
+| `BLOCKED` | `$CTL read <pane> 40`: permission prompt → judge it; requirement question → ask the user; then re-run |
+| `SETTLED_NO_RESULT` | `$CTL read`. Quota/rate-limit message → the prompt never ran: do not re-send there, ask the user (switch model/provider or wait), re-dispatch with a new id. Sitting at a dialog → handle it. Otherwise dead job |
 | `TIMEOUT` (90 min) | `$CTL read`. Progress → re-run; stalled → dead job |
 
 Every return except `RESULT_READY` counts as an interruption: the script logs
@@ -130,7 +130,7 @@ After `$CTL new`, in a separate command, confirm it took effect:
   enter`; the token counter at the bottom right must be gone.
 - Not cleared, or another provider → hc: `$CTL stop <old>` then `$CTL start`
   (`$CTL wait <new> 60`, record the id); TUI: `$CTL start … --pane <id>` on a
-  plain shell; or ask the Emperor.
+  plain shell; or ask the user.
 
 An empty screen does not prove an empty context. If an old role's habits could
 matter (e.g. requesting a review via `ask`), override them in the brief.

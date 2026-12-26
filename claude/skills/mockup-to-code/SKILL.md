@@ -332,7 +332,7 @@ After all rounds, present final report:
 
 Pure switch flag. When enabled, the generated HTML/CSS/JS adopts a constrained, centered,
 adjustable layout tailored for "Mandi"-style projects. All tuning knobs are exposed as CSS
-custom properties on `:root` so the Emperor can adjust post-generation without re-running.
+custom properties on `:root` so the user can adjust post-generation without re-running.
 
 ### HTML structure (when `--mandi` is on)
 
@@ -397,7 +397,7 @@ body.mandi section > .section-inner { width: 100%; }
 Each tier SHOULD override `--mandi-max-width`, spacing, and typography as needed.
 The `sp_*.jpg` mobile mockup drives the mobile tier; `pc_*.jpg` drives pc/ultra-pc.
 
-### Emperor adjustment cheatsheet
+### User adjustment cheatsheet
 
 | Goal                       | Edit                                                |
 | -------------------------- | --------------------------------------------------- |

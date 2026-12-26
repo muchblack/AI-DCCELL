@@ -37,7 +37,7 @@ S = `~/.claude/skills/store-lookup/scripts/fill.py`
 CTL = `~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`
 
 1. **抽規則**：`python3 S rules --data DIR --out DIR/splits/分類規則.csv`
-2. **找 agy pane**：`bash CTL list`（輸出 `<id>\t<agent>\t<status>\t<cwd>`），取 `cwd` 為 DIR 的 `agy` pane。若 `CTL backend` exit 3 或找不到相符 pane → 回報皇上開 pane 並停止，嚴禁改用 `agy --print`／`codex exec`／`gemini -p`／`opencode run` 等一次性無頭程序，也不要自行單幹。
+2. **找 agy pane**：`bash CTL list`（輸出 `<id>\t<agent>\t<status>\t<cwd>`），取 `cwd` 為 DIR 的 `agy` pane。若 `CTL backend` exit 3 或找不到相符 pane → 回報使用者開 pane 並停止，嚴禁改用 `agy --print`／`codex exec`／`gemini -p`／`opencode run` 等一次性無頭程序，也不要自行單幹。
 3. **派工**（一趟完成查名 + 歸類）：每次派工（含修正回合）給一個新 ID，如 `part_02-1`、`part_02-fix1`。
    - 送出：`bash CTL prompt <pane> "<下方範本>"`（**不加 `--wait`**：`prompt` 本身不等待；agy 還在跑工具時 `--wait` 就會提早返回）。
    - 等待：`bash ~/.claude/skills/herdr-dev/scripts/wait-result.sh <pane> <RESULT>.done <ID>`，用 Bash `run_in_background` 跑，只在 `.done` 第一行是 `dispatch_id: <ID>` 且 pane 停下時才返回。
@@ -48,8 +48,8 @@ CTL = `~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`
    - apply 會在 part 檔末尾加／更新「可疑」欄（標準見下節），印出 `可疑=N`。
    - 驗證失敗（缺列、高但無具體網址〔只附首頁不算〕、低卻有店名、非法分類）→ 不寫入；把錯誤清單丟回同一個 agy pane（新 ID，同樣要求最後寫 `.done`），照第 3 步等待後重跑本步。
    - 成功 → 自動備份 `part_XX.bak.csv` 再覆寫 K/L/M。
-5. **抽查奏報**：信心度分布、既有表比中數 / AI 歸類數、「既有表蓋掉 AI 分類」清單、所有 中/低 列、以及看起來可疑的列（店名與公司性質明顯不搭、分類與明細品項不符）。不要宣稱已核實未親自查過的店名。
-6. **寫回總表**：每次 apply（含 `--partial`）成功後跑 `python3 S sync --data DIR "DIR/26Q3原始待整理資料_1225筆_3_曾懷祈.xlsx"`，依統編把所有 part 的 K/L/M 寫回總表同名欄（先備份 `.bak.xlsx`；part 未回填的列不動總表）。奏報時附它印出的 寫入／未回填／查無統編 數。
+5. **抽查回報**：信心度分布、既有表比中數 / AI 歸類數、「既有表蓋掉 AI 分類」清單、所有 中/低 列、以及看起來可疑的列（店名與公司性質明顯不搭、分類與明細品項不符）。不要宣稱已核實未親自查過的店名。
+6. **寫回總表**：每次 apply（含 `--partial`）成功後跑 `python3 S sync --data DIR "DIR/26Q3原始待整理資料_1225筆_3_曾懷祈.xlsx"`，依統編把所有 part 的 K/L/M 寫回總表同名欄（先備份 `.bak.xlsx`；part 未回填的列不動總表）。回報時附它印出的 寫入／未回填／查無統編 數。
 
 ## 「可疑」欄標準
 
@@ -65,7 +65,7 @@ CTL = `~/.claude/skills/herdr-dev/scripts/herdr-ctl.sh`
 | `座位未證實卻為高` | 信心度高但理由含「座位未證實」 | 違反座位規則（應封頂中） |
 | `無店面/團購卻歸實體通路` | 店名或理由含 無實體／無店面／團購／網購／電商，大分類卻非「網路購物」「其他」 | 理由與分類自相矛盾 |
 
-人工抽查發現的問題寫在奏報裡，不寫入欄位。腳本判不出、需在第 5 步人工抽查的：店名與公司名毫無關聯（如 A 藥局 → B 連鎖藥局，可能是加盟也可能誤配）、分類與明細品項的品類明顯不符。
+人工抽查發現的問題寫在回報裡，不寫入欄位。腳本判不出、需在第 5 步人工抽查的：店名與公司名毫無關聯（如 A 藥局 → B 連鎖藥局，可能是加盟也可能誤配）、分類與明細品項的品類明顯不符。
 
 ## agy 派工範本（英文，填入 PART / DIR / RESULT / N / ID）
 
@@ -126,12 +126,12 @@ Then reply only with counts per 信心度 and the total elapsed time.
 
 RESULT 路徑：`DIR/splits/part_XX/part_XX_查找結果.csv`（試跑用同資料夾 `part_XX_前N筆_查找結果.csv`）。
 
-查進度：pane 畫面會逐列印出 `進度 k/TOTAL｜已花 HhMMm`；皇上問進度時用 `cat <RESULT>.progress`（一行，不必 `CTL read` 整個畫面）。
+查進度：pane 畫面會逐列印出 `進度 k/TOTAL｜已花 HhMMm`；使用者問進度時用 `cat <RESULT>.progress`（一行，不必 `CTL read` 整個畫面）。
 
 ## 鐵則
 
 - 分類合法性由 `fill.py` 驗證，不採信 agy 自稱合規。
 - 既有店家表比中者一律以表為準。
 - 查無店名（信心度低）：`fill.py apply` 一律把 通路 填 Seller Name、分類填 `其他／其他商業服務/非快銷品通路(如醫院/B2B/電費水費等`，「可疑」欄照記 `信心度低`。
-- 試跑（`--rows`）只產結果檔供皇上檢視，不回填 part 檔。
+- 試跑（`--rows`）只產結果檔供使用者檢視，不回填 part 檔。
 - 一個 part 檔一個 session；跑完建議開新 session 再跑下一份。
