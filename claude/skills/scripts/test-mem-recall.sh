@@ -50,6 +50,19 @@ with tempfile.TemporaryDirectory() as tmp:
             obj = json.loads(p.stdout)
             context = obj['injectSteps'][0]['systemMessage']['systemMessage'] if fmt == 'agy' else obj['hookSpecificOutput']['additionalContext']
             assert context == plain
+    elif case == 'drafts':
+        review = base / '.local/share/mem-review'
+        def message(fmt='claude'):
+            return json.loads(run('--format', fmt).stdout).get('systemMessage')
+        assert message() is None, '目錄不存在時不提示'
+        (review / 'reviewed').mkdir(parents=True)
+        (review / 'reviewed/2026-01-01.md').touch()
+        (review / 'cursor.json').touch()
+        assert message() is None, '只有已審草稿時不提示'
+        for name in ['2026-01-03.md', '2026-01-02-1.md']:
+            (review / name).touch()
+        assert '2 份' in message() and '最早 2026-01-02）' in message(), message()
+        assert message('codex') is None
     elif case == 'containment':
         outside = base / 'outside.md'
         outside.write_text('外部機密\n')
@@ -100,7 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
 print('PASS recall ' + case)
 PY
 if [[ $# == 0 ]]; then
-    for slice in budget errors formats containment stdin stdin-delay stdin-closed stdin-idle; do
+    for slice in budget errors formats drafts containment stdin stdin-delay stdin-closed stdin-idle; do
         bash "$0" "$slice"
     done
 fi

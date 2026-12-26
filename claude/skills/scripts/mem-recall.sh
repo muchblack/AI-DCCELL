@@ -89,7 +89,13 @@ try:
     if args.format == 'agy':
         payload = json.dumps({'injectSteps': [{'systemMessage': {'systemMessage': payload}}]}, ensure_ascii=False)
     elif args.format:
-        payload = json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': payload}}, ensure_ascii=False)
+        output = {'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext': payload}}
+        if args.format == 'claude':
+            # systemMessage 直接顯示給使用者，不進對話內容；reviewed/ 是已審草稿，不算
+            drafts = sorted(p.name for p in (pathlib.Path.home() / '.local/share/mem-review').glob('*.md'))
+            if drafts:
+                output['systemMessage'] = f'📋 有 {len(drafts)} 份習慣草稿待審（最早 {drafts[0][:10]}），執行 /mem review'
+        payload = json.dumps(output, ensure_ascii=False)
     sys.stdout.write(payload)
 except Exception:
     pass
