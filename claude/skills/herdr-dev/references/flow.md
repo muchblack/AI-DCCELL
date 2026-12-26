@@ -196,7 +196,8 @@ State: `{ "step": "brief_review_dispatched", "brief_sha256": "<sha>", "brief_rev
      `dispatch_id` (line 1), `status` (`DONE`|`BLOCKED`), `attempt`,
      `result_sha` (HEAD after the last commit), TDD table (per slice: RED
      command + expected failure, GREEN command + result), final suite, changed
-     files, branch, boundary expansion (`none` or per-file reason),
+     files, branch, boundary expansion (`none` or per-file reason), weakened
+     checks (`none`, or a reason per deleted/skipped test, muted or changed linter),
      `follow-ups`, `pitfalls` (`none`, or `<trigger> — <pitfall> → <fix>` for a
      trap that cost a retry and could recur; don't write lessons files).
      Quote the test summary line and first failure only (≤20 lines).
@@ -224,6 +225,7 @@ State: `{ "step": "dev_dispatched", "round": 0, "base_sha": "<sha>", "owns": [..
    | `result_sha`, `base_sha` | branch differs from the report → re-check before trusting it |
    | boundary FAIL | don't merge or review: fix brief to revert those paths (no RED needed); counts as a fix round |
    | boundary CHECK | the report must justify each path, else as FAIL |
+   | weakened checks CHECK | deleted/skipped test, muted or reconfigured linter: the requirement or the report must justify each, else don't merge; fix brief to restore it, counts as a fix round |
    | worktree not clean | claimed file → worker commits it; stray → confirm deletion with the user. Never `git add -A` |
 
    (Non-git fallback: check by hand that the shared tree holds nothing beyond

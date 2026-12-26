@@ -46,6 +46,20 @@ Trigger: changed request/response contract, or load testing in scope.
   safe environment and workload; record p50/p95/p99, achieved load, error
   types, the bottleneck, and recovery after overload.
 
+## Database migrations
+
+Trigger: new or changed migrations, or a data backfill.
+
+- **Brief:** state how it is undone — a working `down()`, or explicitly
+  irreversible with the recovery step (e.g. a backup first).
+- **Worker:** never edit a migration that has shipped; add a new one. Keep
+  schema changes and data backfills in separate migrations.
+- **Worker:** new columns on a populated table are nullable or have a default
+  that is right for existing rows; test against pre-existing rows, not only an
+  empty table.
+- **Reviewer:** dropped, renamed or narrowed columns → trace the remaining
+  readers and writers, and name the data that would be lost.
+
 ## Performance evidence
 
 Trigger: the requirement makes a performance claim or sets a budget.

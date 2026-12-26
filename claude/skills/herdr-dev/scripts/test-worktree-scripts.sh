@@ -11,7 +11,7 @@ says() { out=$("${@:3}" 2>&1); if grep -qF -- "$2" <<<"$out"; then echo "ok   $1
 
 git init -q -b main "$tmp/p"; cd "$tmp/p" || exit 1
 printf 'vendor/\n.env\npublic/build/\n' > .gitignore
-mkdir -p app/Sub vendor public/build; echo a > app/A.php; echo v > vendor/v; echo k > .env; echo m > public/build/m
+mkdir -p app/Sub vendor public/build; mkdir -p tests; echo a > app/A.php; printf 'one\ntwo\nthree\nfour\n' > tests/OldTest.php; echo t > tests/MoveTest.php; echo '{}' > pint.json; echo v > vendor/v; echo k > .env; echo m > public/build/m
 git add . && git commit -qm init; base=$(git rev-parse HEAD)
 P="bash $here/prepare-worktree.sh"; V="bash $here/verify-branch.sh s $base s-1"
 
@@ -42,6 +42,23 @@ no "outside owns fails" $V
 git -C $wt rm -q app/Sub/Z.php; git -C $wt mv .gitignore app/G.php; commit
 says "rename out of an unowned path is caught" ".gitignore" $V
 sed -i.bak 's/s-1/s-0/' $task/report.md; says "stale dispatch_id" "FAIL dispatch_id" $V
+
+# weakened checks: reported as CHECK, never as FAIL
+git worktree add -q -b herdr/dev-w .herdr-dev/worktrees/worker-w "$base"
+wt=.herdr-dev/worktrees/worker-w; task=.herdr-dev/tasks/w; mkdir -p $task; echo '**' > $task/owns.txt
+W="bash $here/verify-branch.sh w $base s-1"
+echo '$q->skip(10); // Eloquent, not a skipped test' >> $wt/app/A.php; echo 'eslint-disable' > $wt/notes.md
+git -C $wt mv tests/MoveTest.php tests/MovedTest.php; commit
+says "clean change, renamed test, query skip()" "PASS no weakened checks" $W
+git -C $wt rm -q tests/OldTest.php; commit
+says "deleted test" "deleted test: tests/OldTest.php" $W
+echo '$this->markTestSkipped();' > $wt/tests/NewTest.php; commit
+says "skipped test" "tests/NewTest.php: \$this->markTestSkipped();" $W
+echo '// @phpstan-ignore-next-line' >> $wt/app/A.php; commit
+says "lint suppression" "app/A.php: // @phpstan-ignore-next-line" $W
+echo '{"preset":"empty"}' > $wt/pint.json; commit
+says "lint config" "config changed: pint.json" $W
+ok "weakened checks are not a failure" $W
 
 git merge -q --no-ff herdr/dev-s -m m
 ok "creates reviewer" $P reviewer s HEAD

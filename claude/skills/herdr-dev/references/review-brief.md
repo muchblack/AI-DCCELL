@@ -37,10 +37,11 @@ Bucket `git diff --name-only <base_sha>..<merge-commit>` and paste **only the
 matching rows**. Extension not listed → the language-neutral list, plus the
 reviewer's own knowledge of that stack.
 
-| Bucket | Path match | Security tells | DB/perf tells |
+| Bucket | Path match | Security tells | Correctness/DB/perf tells |
 |---|---|---|---|
 | PHP/Laravel | `**/*.php` | `DB::raw`/`whereRaw` interpolation instead of bindings; mass assignment vs fillable/guarded; route binding or `find($id)` on an owned model with no policy/`authorize()` or owner/tenant scope; `unserialize()`, dynamic `eval`/`include` on attacker-reachable data | Eloquent N+1 (missing `with()`), `->get()` without pagination on a possibly large table |
-| JS/TS/frontend | `**/*.{js,ts,jsx,tsx}` | `dangerouslySetInnerHTML`/`innerHTML` from unescaped input; URLs/HTML built by concatenation; unhandled rejection on a path with side effects | loops re-fetching per item instead of batching |
+| JS/TS/frontend | `**/*.{js,ts,jsx,tsx,vue}` | `dangerouslySetInnerHTML`/`innerHTML` from unescaped input; URLs/HTML built by concatenation; unhandled rejection on a path with side effects | loops re-fetching per item instead of batching |
+| Vue (with the row above) | `**/*.vue` | `v-html` on content a user or admin can edit, without server- or client-side sanitizing; `:href`/`:src` from user data with no scheme check (`javascript:`) | destructured `defineProps` losing reactivity (Vue < 3.5); index as `:key` on a list that reorders or deletes; mutated props; timers, listeners or subscriptions not removed on unmount |
 | SQL/mapper | `**/*.sql`, `**/*mapper*.xml` | concatenated SQL instead of bound parameters, especially dynamic `LIKE`/`IN` | missing WHERE, missing LIMIT/pagination on a large table |
 | Go | `**/*.go` | SQL/shell/paths built from untrusted input; `math/rand` for tokens or session ids | goroutine/resource leak on early return, unreleased `sql.Rows`/lock |
 
@@ -67,6 +68,9 @@ Language-neutral, always included:
 - **Runtime** — hot-path complexity, unbounded loops/recursion, blocking I/O on
   a request path without timeout, resources not released or awaited on every
   path.
+- **Error handling** — failures hidden from the caller: an empty or log-only
+  `catch` on a path that must succeed, an error turned into `[]`/`null`/a
+  default, a write sequence that can fail halfway without rollback.
 - **Database** — N+1, full scans (no usable WHERE/index), unbounded result
   sets, repeated identical subqueries, transactions left open on an early
   return or exception.

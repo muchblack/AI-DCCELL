@@ -48,6 +48,22 @@ if [ -n "$outside" ]; then fail "boundary, outside owns:"; printf '  %s\n' "$out
 elif [ -n "$beyond" ]; then echo "CHECK boundary, needs a reason in the report:"; printf '  %s\n' "$beyond"
 else pass "boundary"; fi
 
+# Ways to go green without fixing the code: deleted/skipped tests, suppressed or reconfigured linters.
+tests='(^|/)(tests?|__tests__|specs?)/|[._-](test|spec)\.[a-z]+$|Test\.php$|_test\.(go|py)$|(^|/)test_[^/]*\.py$'
+configs='(^|/)(phpstan[^/]*\.(neon|php)(\.dist)?|phpunit\.xml(\.dist)?|pint\.json|psalm\.xml|\.golangci\.ya?ml|\.?ruff\.toml|biome\.jsonc?|\.(eslint|prettier|stylelint)(rc[^/]*|ignore)|(eslint|prettier|stylelint)\.config\.[^/]+)$'
+skips='markTest(Skipped|Incomplete)|->skip\(|(it|test|describe)\.(skip|only|todo)|(^|[^a-zA-Z])x(it|describe)\(|t\.Skip|pytest\.(mark\.)?(skip|xfail)|unittest\.skip'
+mutes='(eslint|stylelint)-disable|@phpstan-ignore|@psalm-suppress|@ts-(ignore|nocheck|expect-error)|phpcs:(ignore|disable)|//nolint|# noqa|# type: ignore'
+gdiff() { git -c core.quotePath=false diff --no-ext-diff --no-color -M "$@" "$base..$branch" -- . ':(exclude,top)*.md'; }
+weak=$(
+  gdiff --name-only --diff-filter=D | grep -E "$tests" | sed 's/^/deleted test: /'
+  gdiff --name-only | grep -E "$configs" | sed 's/^/config changed: /'
+  gdiff -U0 --src-prefix=a/ --dst-prefix=b/ | T=$tests S=$skips M=$mutes awk '
+    /^\+\+\+ / { f = substr($0, 7); t = f ~ ENVIRON["T"]; next }
+    /^\+/ { l = substr($0, 2); if (l ~ ENVIRON["M"] || (t && l ~ ENVIRON["S"])) print f ": " l }'
+)
+if [ -n "$weak" ]; then echo "CHECK weakened checks, needs a reason in the report:"; printf '%s\n' "$weak" | cut -c1-200 | sed 's/^/  /'
+else pass "no weakened checks"; fi
+
 if ! dirty=$(git -C "$wt" status --porcelain 2>&1); then fail "worktree: $dirty"
 elif [ -n "$dirty" ]; then fail "worktree not clean:"; printf '%s\n' "$dirty"
 else pass "clean worktree"; fi
