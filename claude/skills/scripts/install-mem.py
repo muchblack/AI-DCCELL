@@ -51,14 +51,23 @@ def without_mem_hooks(entries):
     return kept
 
 
-def launchd_plist(home):
+def kept_env(path):
+    """重裝時保留這台機器自行加上的 MEM_DIGEST_* 設定。"""
+    try:
+        env = plistlib.loads(path.read_bytes()).get('EnvironmentVariables', {})
+    except FileNotFoundError:
+        return {}
+    return {key: value for key, value in env.items() if key.startswith('MEM_DIGEST_')}
+
+
+def launchd_plist(home, extra_env):
     tools = [shutil.which(name) for name in ['claude', 'herdr']]
     dirs = [str(Path(tool).parent) for tool in tools if tool]
     dirs += [str(home / '.local/bin'), str(home / '.npm-global/bin'), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin']
     return plistlib.dumps({
         'Label': LAUNCHD_LABEL,
         'ProgramArguments': [sys.executable, str(home / '.claude/skills/scripts/mem-digest.py')],
-        'EnvironmentVariables': {'PATH': ':'.join(dict.fromkeys(dirs))},
+        'EnvironmentVariables': {'PATH': ':'.join(dict.fromkeys(dirs)), **extra_env},
         'StartCalendarInterval': [{'Weekday': day, 'Hour': 18, 'Minute': 0} for day in range(1, 6)],
         'StandardErrorPath': str(home / 'Library/Logs/mem-digest.log'),
         'Umask': 0o077,
@@ -97,7 +106,8 @@ def main():
             failed = True
     units = Path(__file__).resolve().parent / 'systemd'
     if args.scheduler == 'launchd':
-        files = [(home / f'Library/LaunchAgents/{LAUNCHD_LABEL}.plist', launchd_plist(home))]
+        plist = home / f'Library/LaunchAgents/{LAUNCHD_LABEL}.plist'
+        files = [(plist, launchd_plist(home, kept_env(plist)))]
     else:
         files = [(home / '.config/systemd/user' / name, (units / name).read_bytes())
                  for name in ['mem-digest.service', 'mem-digest.timer']]

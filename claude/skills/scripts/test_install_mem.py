@@ -54,6 +54,12 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.home / '.config/systemd').exists())
         self.assertEqual(self.run_install('--scheduler', 'launchd').returncode, 0)
         self.assertEqual(before, path.read_bytes())
+        plist['EnvironmentVariables'].update(MEM_DIGEST_LOCAL_URL='http://127.0.0.1:1/x', OTHER='drop')
+        path.write_bytes(plistlib.dumps(plist))
+        self.assertEqual(self.run_install('--scheduler', 'launchd').returncode, 0)
+        env = plistlib.loads(path.read_bytes())['EnvironmentVariables']
+        self.assertEqual(env['MEM_DIGEST_LOCAL_URL'], 'http://127.0.0.1:1/x')
+        self.assertNotIn('OTHER', env)
 
     def test_merge(self):
         paths = ['.claude/settings.json', '.codex/hooks.json', '.gemini/config/hooks.json']

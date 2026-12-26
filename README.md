@@ -85,6 +85,8 @@ python3 ~/.claude/skills/scripts/mem-digest.py --dry-run
 
 `--dry-run` 只列出過濾後的資料，不寫檔也不呼叫模型。測試可用 `OBSIDIAN_VAULT`、`MEM_FALLBACK_VAULT`、`MEM_DIGEST_CLAUDE_BIN`、`MEM_DIGEST_HERDR_BIN` 指定隔離來源與假執行檔。
 
+彙整預設呼叫 `claude -p --model sonnet`。要在單一機器改用本機模型，在該機的排程環境變數設定 `MEM_DIGEST_LOCAL_URL`（OpenAI 相容的 chat completions 完整網址；模型名稱可用 `MEM_DIGEST_LOCAL_MODEL` 覆寫，預設 `qwen4-35b-a3b`），再重新載入排程。本機模式會分批處理、由程式填專案名稱、檢查簡體字，失敗時不會改用雲端。macOS 重跑安裝器會保留 plist 內的 `MEM_DIGEST_*`。
+
 使用 `/mem <內容>` 去識別化、查重並逐筆確認後寫入；`/mem review` 逐條審核草稿，處理完移至 `reviewed/`。核心段落會合併或移至非核心段落以維持注入預算。「觀察」不進核心。herdr worker 不寫入，交 main 處理。vault 只做限定記憶路徑的提交，不包含其他已 stage 的筆記，永遠不 push。`mem` 透過 `shared-skills.txt` 共用給 Codex 與 agy。
 
 ### 外部 Skill（git submodule）

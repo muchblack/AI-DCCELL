@@ -1,11 +1,13 @@
 import json
 import fcntl
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 from pathlib import Path
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 
 
@@ -26,6 +28,7 @@ class DigestTests(unittest.TestCase):
         self.fake.write_text('#!/usr/bin/env python3\nimport json,os,pathlib,sys\nhome=pathlib.Path(os.environ["HOME"])\nif "-p" in sys.argv:\n (home/"prompt").write_text(sys.stdin.read())\n (home/"claude-args").write_text(json.dumps(sys.argv[1:]))\n print(os.environ.get("FAKE_OUTPUT", "{\\"items\\":[]}"))\n sys.exit(int(os.environ.get("FAKE_EXIT", "0")))\nelse:\n (home/"notification").write_text(json.dumps(sys.argv[1:]))\n sys.exit(int(os.environ.get("NOTIFY_EXIT", "0")))\n')
         self.fake.chmod(0o700)
         self.env = dict(os.environ, HOME=str(self.home), OBSIDIAN_VAULT=str(self.vault), MEM_DIGEST_CLAUDE_BIN=str(self.fake), MEM_DIGEST_HERDR_BIN=str(self.fake), PYTHONDONTWRITEBYTECODE='1')
+        self.env.pop('MEM_DIGEST_LOCAL_URL', None)
 
     def history(self, name, entries):
         path = self.home / name
@@ -188,6 +191,78 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(self.state.stat().st_mode), 0o700)
         for path in self.state.iterdir():
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600, str(path))
+
+    def serve(self, replies):
+        """假的本機模型：依序回覆 replies，最後一個重複使用；回傳收到的 prompt。"""
+        prompts = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                prompts.append(body['messages'][0]['content'])
+                items, reason = replies[min(len(prompts), len(replies)) - 1]
+                data = json.dumps({'choices': [{'finish_reason': reason, 'message': {'content': json.dumps({'items': items})}}]}).encode()
+                self.send_response(200)
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.env['MEM_DIGEST_LOCAL_URL'] = f'http://127.0.0.1:{server.server_port}/v1/chat/completions'
+        return prompts
+
+    def local_item(self, habit='偏好繁體', ids=(0,)):
+        return {'habit': habit, 'evidence': ['原話'], 'entry_ids': list(ids), 'repeat_count': 1, 'explicit_forever': False}
+
+    def test_local_project_filled_by_program(self):
+        self.history('.claude/history.jsonl', [
+            {'display': '甲', 'timestamp': END-3000, 'project': '/Users/someone/code/shop'},
+            {'display': '乙', 'timestamp': END-2000, 'project': str(self.home.resolve())}])
+        prompts = self.serve([([self.local_item(ids=(0, 1))], 'stop')])
+        p = self.run_cli()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn('來源專案：shop、家目錄\n', self.drafts()[0].read_text())
+        self.assertNotIn('someone', prompts[0])
+        self.assertFalse((self.home / 'prompt').exists())
+
+    def test_local_batches(self):
+        self.history('.claude/history.jsonl', [
+            {'display': f'訊息{n:03}', 'timestamp': END-1000+n, 'project': 'p'} for n in range(85)]
+            + [{'display': '長' * 9000, 'timestamp': END-1, 'project': 'p'}])
+        prompts = self.serve([([], 'stop')])
+        p = self.run_cli()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual([prompt.count('"id"') for prompt in prompts], [40, 40, 6])
+        self.assertTrue(all(any(f'訊息{n:03}' in prompt for prompt in prompts) for n in range(85)))
+        self.assertIn('已截斷', prompts[2])
+        self.assertLess(prompts[2].count('長'), 2100)
+
+    def test_local_simplified_retry(self):
+        self.seed()
+        prompts = self.serve([([self.local_item('必须先测试')], 'stop'), ([self.local_item('必須先測試')], 'stop')])
+        self.assertEqual(self.run_cli().returncode, 0)
+        self.assertEqual(len(prompts), 2)
+        self.assertIn('必須先測試', self.drafts()[0].read_text())
+
+    def test_local_failures_keep_cursor_and_skip_cloud(self):
+        self.seed()
+        cases = [([self.local_item('必须先测试')], 'stop', 2), ([self.local_item(ids=(9,))], 'stop', 1), ([], 'length', 1)]
+        for items, reason, calls in cases:
+            with self.subTest(reason=reason, items=items):
+                prompts = self.serve([(items, reason)])
+                self.assertNotEqual(self.run_cli().returncode, 0)
+                self.assertEqual(len(prompts), calls)
+        self.env['MEM_DIGEST_LOCAL_URL'] = 'http://127.0.0.1:1/'
+        self.assertNotEqual(self.run_cli().returncode, 0)
+        self.assertFalse((self.state / 'cursor.json').exists())
+        self.assertFalse(self.drafts())
+        self.assertFalse((self.home / 'prompt').exists())
 
     def test_vault_unchanged(self):
         self.seed()
