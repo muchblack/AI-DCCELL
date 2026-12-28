@@ -110,7 +110,7 @@ one quoting slip turns `=>` into a shell `>` redirect and leaves stray empty fil
 (`null`, `true\`, `email`, …) in the project root. Pipe the code via a quoted heredoc
 (note `-i`, required for stdin):
 
-    HOME=/Users/huai-chitzeng podman exec -i -w /var/www/html/{project} php-fpm php artisan tinker <<'PHP'
+    HOME="$(eval echo "~$(id -un)")" podman exec -i -w /var/www/html/{project} php-fpm php artisan tinker <<'PHP'
     App\Models\Members::where('id', 1)->update(['email' => null]);
     PHP
 
