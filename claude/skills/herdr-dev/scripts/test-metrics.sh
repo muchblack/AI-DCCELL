@@ -43,10 +43,10 @@ state 2; M s PASS --ticket T-1 >/dev/null
 eq "later PASS replaces the row" "1 PASS" "$(wc -l < "$HERDR_METRICS_FILE" | tr -d ' ') $(field outcome)"
 has "wrong slug refused" "不是 other" "$(M other PASS)"
 rep=$(M --report); has "report totals" "共 1 張票" "$rep"; has "report reasons" "NEEDS_REVIEW: npm ci" "$rep"
-line=$(cat "$HERDR_METRICS_FILE"); for i in $(seq 18); do sed "s/\"slug\": \"s\"/\"slug\": \"x$i\"/" <<<"$line"; done >> "$HERDR_METRICS_FILE"
-case "$(M s PASS)" in *該看一次了*) echo "FAIL reminder too early"; fails=1 ;; *) echo "ok   no reminder at 19" ;; esac
+line=$(cat "$HERDR_METRICS_FILE"); for i in $(seq 3); do sed "s/\"slug\": \"s\"/\"slug\": \"x$i\"/" <<<"$line"; done >> "$HERDR_METRICS_FILE"
+case "$(M s PASS)" in *該看一次了*) echo "FAIL reminder too early"; fails=1 ;; *) echo "ok   no reminder at 4" ;; esac
 rm $task/events.tsv; printf '%s\tWAIT\ts-9\n' "$now" > $task/events.tsv
-has "reminder at 20" "已累積 20 張票" "$(M s PASS)"
+has "reminder at 5" "已累積 5 張票" "$(M s PASS)"
 echo '{broken' >> "$HERDR_METRICS_FILE"; before=$(cksum < "$HERDR_METRICS_FILE"); M s PASS >/dev/null
 eq "corrupt file is left untouched" "$before" "$(cksum < "$HERDR_METRICS_FILE")"
 [ $fails = 0 ] && echo "ALL PASS"; exit $fails

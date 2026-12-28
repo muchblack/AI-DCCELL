@@ -18,7 +18,7 @@ import argparse, collections, datetime as dt, fcntl, json, os, pathlib, statisti
 FILE = pathlib.Path(os.environ.get('HERDR_METRICS_FILE',
                                    pathlib.Path.home() / '.local/share/herdr-dev/metrics.jsonl'))
 STOPS = ('NEEDS_REVIEW', 'BLOCKED', 'SETTLED_NO_RESULT', 'TIMEOUT')
-REVIEW_EVERY = 20
+REVIEW_EVERY = 5
 
 
 def git(*args):
