@@ -206,7 +206,13 @@ State: `{ "step": "brief_review_dispatched", "brief_sha256": "<sha>", "brief_rev
      (each attempt and result), **hypothesis** (optional, labelled a guess),
      **ask** (one decision with options, or the missing fact).
 2. **Fresh context and cwd check**: `references/panes.md`.
-3. **Dispatch + wait** on `report.md`, with `--approve`.
+3. **Issue source, first dev dispatch only: mark it started.** `get_issue` for
+   `status` and `version`: `backlog`, `todo` or `paused` → `save_issue` with
+   `workspace_key: state.linear_workspace`, `id`, `version`,
+   `status: "in_progress"` (`VERSION_CONFLICT` → re-read, retry once); already
+   `in_progress` → skip; `done` or `canceled` → ask the user before
+   dispatching. The call fails → say so in one line and go on.
+4. **Dispatch + wait** on `report.md`, with `--approve`.
 
 State: `{ "step": "dev_dispatched", "round": 0, "base_sha": "<sha>", "owns": [...], "dispatch_seq": <k>, "dispatch_id": "<slug>-<k>" }`
 
@@ -272,7 +278,7 @@ Accept `verdict.md` only under the rules at the end of
      regression test reproducing each behavioural finding (**RED**) before the
      fix (**GREEN**); same branch, report format and mandatory lines. **Round
      2 adds "already tried"**: round-1 fix commits and why they were rejected.
-  2. Dispatch + wait (Phase 2 step 3).
+  2. Dispatch + wait (Phase 2 step 4).
   3. On the reply → **Phase 3 step 1**.
   - After **2 fix rounds** still failing → AskUserQuestion: sticking point +
     options (accept with debt / change approach / change scope), and run Phase

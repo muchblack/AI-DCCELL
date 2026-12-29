@@ -19,9 +19,10 @@ workspace itself → stop and tell the user; never try another key.
 
 `list_projects(workspace_key)` → match the repo's directory name (or git remote
 name) against project `name` (case-insensitive). Exactly one match → use its
-`key` as `project_key`. None or several → ask the user; don't guess. Projects
-can't be created over MCP — if the right one doesn't exist, ask the user to
-create it (web UI, REST API or CLI). Work derived from an existing issue reuses
+`key` as `project_key`. None or several → ask the user; don't guess. If the
+right one doesn't exist, propose a `key` and `name` and create it with
+`save_project` only after the user agrees; on an uncertain result check
+`list_projects` before resending. Work derived from an existing issue reuses
 that issue's `project_key`.
 
 ## 3. Label
@@ -41,7 +42,8 @@ over MCP.
 - Update: `get_issue` first for the current `version`, then
   `save_issue(workspace_key, id, version, <changed fields>)`. `VERSION_CONFLICT`
   → re-read and retry once.
-- Status is a fixed set: `backlog`, `todo`, `in_progress`, `done`, `canceled`.
+- Status is a fixed set: `backlog`, `todo`, `in_progress`, `paused`, `done`,
+  `canceled`. `paused` = started, then deliberately put on hold.
   There is no "In Review" — use `in_progress` for work awaiting review/push.
 - Priority: `0` none, `1` urgent, `2` high, `3` medium, `4` low.
 - `get_issue` already returns `comments`, `blocks`, `blocked_by`, `relates`,
